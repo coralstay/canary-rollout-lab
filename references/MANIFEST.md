@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-17'
-updated_date: '2026-12-17'
+updated_date: '2026-12-18'
 ---
 <!--
 [왜] 카나리·롤아웃 배포 시나리오와 통계 판정·데이터베이스 호환성 규칙의 출처를 도서·공식 문서·표준 오픈소스에 1:1 근거로 연결한다.
@@ -19,7 +19,7 @@ updated_date: '2026-12-17'
 이 디렉터리(`references/`)의 실데이터(`books/`, `official-docs/`, `oss-src/`)는 공개(`PUBLIC`) GitHub 저장소 보호를 위해 `.gitignore`와 `.source-header.json`에서 제외되어 있으며, 메타데이터([`manifest.json`](./manifest.json))·동기화 스크립트([`sync_references.py`](./sync_references.py))·이 문서(`MANIFEST.md`)만 Git으로 추적합니다.
 
 - **참조 도서·논문 (`books/`)**: 총 **35종** (`~/githubs/freeride/*/contents` 상대 심볼릭 링크)
-- **공식 문서 (`official-docs/`)**: 총 **34건** (인터넷 공식 문서 다운로드 24건 + 로컬·오픈소스 문서 심볼릭 링크 10건)
+- **공식 문서 (`official-docs/`)**: 총 **40건** (인터넷 공식 문서 다운로드 30건 + 로컬·오픈소스 문서 심볼릭 링크 10건)
 - **오픈소스 참조 엔진 (`oss-src/`)**: 총 **17종** (프로그레시브 딜리버리 얕은 복제 4종 + `freeride/.opensource` 로컬 심볼릭 링크 13종)
 
 ## 재현 및 갱신 명령
@@ -141,6 +141,12 @@ python3 references/sync_references.py --verify
 | `platform/flyway-ignore-migration-patterns.html` | Flyway | `S05, S06` | https://documentation.red-gate.com/fd/ignore-migration-patterns-277578916.html | `25,414 B` |
 | `platform/github-actions-environments.html` | GitHub Actions | `S10, S11` | https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments | `367,481 B` |
 | `platform/nextjs-self-hosting.html` | Next.js | `S09` | https://nextjs.org/docs/app/guides/self-hosting | `701,671 B` |
+| `openfeature/specification.html` | CNCF OpenFeature | `S09, S14` | https://openfeature.dev/specification/ | `33,535 B` |
+| `openfeature/concepts-provider.html` | CNCF OpenFeature | `S09, S14` | https://openfeature.dev/docs/reference/concepts/provider | `145,498 B` |
+| `openfeature/concepts-hooks.html` | CNCF OpenFeature | `S01, S09` | https://openfeature.dev/docs/reference/concepts/hooks | `95,368 B` |
+| `openfeature/concepts-evaluation-context.html` | CNCF OpenFeature | `S09` | https://openfeature.dev/docs/reference/concepts/evaluation-context | `72,086 B` |
+| `openfeature/sdk-python.html` | CNCF OpenFeature | `S09, S14` | https://openfeature.dev/docs/reference/sdks/server/python | `174,262 B` |
+| `openfeature/sdk-java.html` | CNCF OpenFeature | `S09, S14` | https://openfeature.dev/docs/reference/sdks/server/java | `97,792 B` |
 
 ### 공식 문서 로컬 심볼릭 링크 (`references/official-docs/`)
 
