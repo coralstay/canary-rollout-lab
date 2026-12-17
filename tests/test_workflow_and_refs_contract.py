@@ -19,6 +19,7 @@ import re
 import unittest
 from pathlib import Path
 
+from engine.canary_rollout import build_parser
 from scripts.check_branch_protection import REQUIRED_CONTEXTS, evaluate_protection
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -61,6 +62,13 @@ class WorkflowAndRefsContractTests(unittest.TestCase):
             covered.update(entry["scenarios"])
         expected = {f"S{i:02d}" for i in range(1, 15)}
         self.assertEqual(expected - covered, set(), "참조 근거 매핑이 빠진 시나리오가 있습니다.")
+
+    def test_cli_build_parser_and_help_render_cleanly_on_python_314(self) -> None:
+        parser = build_parser()
+        help_text = parser.format_help()
+        self.assertIn("start", help_text)
+        self.assertIn("advance", help_text)
+        self.assertIn("rollback", help_text)
 
     def test_branch_protection_evaluator_detects_weakening(self) -> None:
         strict_payload = {

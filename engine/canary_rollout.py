@@ -1440,7 +1440,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_start = sub.add_parser("start", help="0% 사전 검수·워밍업 후 첫 카나리 단계 개방 및 집중 관찰")
+    p_start = sub.add_parser("start", help="0%% 사전 검수·워밍업 후 첫 카나리 단계 개방 및 집중 관찰")
     p_start.add_argument("--image", required=True, help="불변 다이제스트 컨테이너 이미지(image@sha256:...)")
     p_start.add_argument("--tier", default="", help="대상 서비스 tier 이름")
     p_start.add_argument("--soak-seconds", type=int, default=None, help="초기 집중 관찰 시간(초)")
@@ -1452,9 +1452,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_obs.add_argument("--lookback-minutes", type=int, default=15, help="Cloud Monitoring 조회 구간(분)")
     p_obs.add_argument("--no-auto-rollback", action="store_true", help="이상 감지 시 롤백 대신 판정만 출력")
 
-    p_adv = sub.add_parser("advance", help="사람 승인 후 다음 단계(1->5->25->50->100%)로 1단계 전진")
+    p_adv = sub.add_parser("advance", help="사람 승인 후 다음 단계(1->5->25->50->100%%)로 1단계 전진")
     p_adv.add_argument("--tier", default="", help="대상 서비스 tier 이름")
-    p_adv.add_argument("--promote", action="store_true", help="남은 중간 단계를 건너뛰고 즉시 100% 승격")
+    p_adv.add_argument("--promote", action="store_true", help="남은 중간 단계를 건너뛰고 즉시 100%% 승격")
     p_adv.add_argument("--soak-seconds", type=int, default=None, help="단계 전환 후 집중 관찰 시간(초)")
     p_adv.add_argument("--poll-interval", type=int, default=None, help="관찰 폴링 간격(초)")
     p_adv.add_argument("--lookback-minutes", type=int, default=10, help="사전 재검증 조회 구간(분)")
