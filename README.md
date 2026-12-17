@@ -53,6 +53,7 @@ updated_date: '2026-12-17'
   - [`S05~S09`: 데이터베이스 마이그레이션 · 다중 계층 · 상태 공유 · 프론트엔드 정합성](./docs/scenarios/S05_S09_STATE_DATA_AND_TIERS.md)
   - [`S10~S14`: 파이프라인 동시성 · 좀비 복구 · Terraform 보호 · 원장 비오염 · 10초 비상 롤백](./docs/scenarios/S10_S14_PIPELINE_INFRA_AND_RECOVERY.md)
 - **참조 근거 매니페스트**: [`references/MANIFEST.md`](./references/MANIFEST.md) (`python3 references/sync_references.py --all --render`로 전체 재현)
+- **에이전틱 프로그래밍 4경계 거버넌스**: [`docs/AGENTIC_PUSH_CI_CD_GOVERNANCE.md`](./docs/AGENTIC_PUSH_CI_CD_GOVERNANCE.md) (모델 C + SSH `git push` 클릭 잠금 + `production` GitHub Environments 사람 승인 게이트)
 
 ---
 
