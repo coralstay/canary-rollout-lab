@@ -1,0 +1,16 @@
+{
+  "include": ["**"],
+  "exclude": [
+    "references/books/**",
+    "references/official-docs/**",
+    "references/oss-src/**",
+    "references/manifest.json",
+    "**/__pycache__/**",
+    "**/.pytest_cache/**",
+    "**/.ruff_cache/**",
+    "**/.mypy_cache/**",
+    "**/.venv/**",
+    "**/*.bak",
+    "**/*.bak/**"
+  ]
+}

@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+.DS_Store
+.env
+*.egg-info/
+
+# 로컬 참조 자료 격리 (PUBLIC 저장소에 저작권 도서·외부 심볼릭 링크·오픈소스 사본·다운로드 HTML 커밋 차단)
+references/books/
+references/official-docs/
+references/oss-src/
+*.pdf
+*.epub
+*.bak
+**/*.bak

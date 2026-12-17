@@ -1,0 +1,19 @@
+# ---
+# title: ruff
+# description: canary-rollout-lab 파이썬 정적 검사 및 스타일 규칙 설정
+# authors: [coralstay]
+# license: AGPL-3.0-only
+# status: draft
+# created_date: '2026-12-17'
+# updated_date: '2026-12-17'
+# ---
+target-version = "py311"
+line-length = 110
+exclude = ["references/books", "references/official-docs", "references/oss-src"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "SIM"]
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]

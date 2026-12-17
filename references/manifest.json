@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "updated_date": "2026-12-17",
+  "freeride_relative_root": "../../../freeride",
+  "books": [
+    {"track": "cloud-devops", "name": "Building-Secuire-And-Reliable-System", "scenarios": ["S02", "S04", "S10", "S11", "S14"], "focus": "Google SRE 신뢰성·보안 릴리스·롤백·변화 관리"},
+    {"track": "cloud-devops", "name": "Cloud-Native", "scenarios": ["S01", "S03", "S07", "S14"], "focus": "클라우드 네이티브 배포 패턴·회복 탄력성"},
+    {"track": "cloud-devops", "name": "데브옵스-엔지니어를-위한-실전-관찰-가능성-엔지니어링", "scenarios": ["S01", "S02", "S04"], "focus": "관찰 가능성·SLO/SLI·리비전별 고카디널리티 비교"},
+    {"track": "cloud-devops", "name": "이펙티브-데브옵스-2nd", "scenarios": ["S10", "S11", "S14"], "focus": "지속적 배포 파이프라인·장애 회고·운영 자동화"},
+    {"track": "cloud-devops", "name": "프로메테우스-오픈소스-모니터링-시스템", "scenarios": ["S01", "S02", "S03", "S04"], "focus": "에러율·지연시간 백분위수(p95/p99)·경보 설계"},
+    {"track": "cloud-devops", "name": "The-Kubernetes-book-2023-Edition", "scenarios": ["S03", "S07", "S12"], "focus": "선언형 롤아웃·헬스 프로브·무중단 전환"},
+    {"track": "cloud-devops", "name": "Docker-Deep-Dive", "scenarios": ["S14"], "focus": "불변 컨테이너 이미지·다이제스트(@sha256)"},
+    {"track": "cloud-devops", "name": "aws-비용-최적화", "scenarios": ["S01", "S04"], "focus": "서버리스 비용 가드레일·스케일-투-제로 통제"},
+    {"track": "cloud-devops", "name": "배워서-바로-쓰는-aws-14가지-패턴", "scenarios": ["S07", "S10", "S14"], "focus": "클라우드 트래픽 전환·격리·롤백 아키텍처 패턴"},
+
+    {"track": "software-architecture", "name": "데이터-중심-어플리케이션-설계", "scenarios": ["S05", "S06", "S08", "S09"], "focus": "롤링 업그레이드·전방/후방 호환 스키마 진화·직렬화 호환성"},
+    {"track": "software-architecture", "name": "소프트웨어-아키텍처-The-Hard-Parts", "scenarios": ["S05", "S07", "S13"], "focus": "분산 트랜잭션·서비스 간 계약·무중단 진화"},
+    {"track": "software-architecture", "name": "Design-Patterns-for-Cloud-Native-Application", "scenarios": ["S03", "S07", "S08", "S13"], "focus": "클라우드 네이티브 서비스 복원력·아웃박스·관측 패턴"},
+    {"track": "software-architecture", "name": "The-Art-Of-Scalability", "scenarios": ["S01", "S04", "S07"], "focus": "확장성 큐브·장애 격리·점진적 릴리스"},
+    {"track": "software-architecture", "name": "Fundermentals-of-Software-Architecture", "scenarios": ["S05", "S12"], "focus": "아키텍처 피트니스 함수·지속적 거버넌스"},
+    {"track": "software-architecture", "name": "모던-API-아키텍처-설계-전략", "scenarios": ["S07", "S09"], "focus": "API 하위 호환 버전 전략·계약 진화"},
+    {"track": "software-architecture", "name": "웹-개발자를-위한-대규모-서비스를-지탱하는-기술", "scenarios": ["S03", "S04", "S08"], "focus": "부하 급증·상태 공유·캐시 및 트래픽 전환"},
+    {"track": "software-architecture", "name": "System-Design-Interview", "scenarios": ["S01", "S07", "S08"], "focus": "대규모 트래픽 분할·상태 저장소 설계"},
+
+    {"track": "handcrafted-python", "name": "A_B-테스트", "scenarios": ["S01", "S02", "S04"], "focus": "온라인 통제 실험: 1->5->25->50% 램프업, 검정력·최소 표본, 표본 비율 불일치, 가드레일 지표"},
+    {"track": "handcrafted-python", "name": "통계와-머신러닝-파이썬-코드북", "scenarios": ["S01", "S02"], "focus": "비모수 통계 검정·분포 비교 및 신뢰구간"},
+    {"track": "handcrafted-python", "name": "flunt-python", "scenarios": ["S10", "S11"], "focus": "Python 3 표준 라이브러리 프로토콜·안전한 제어기 설계"},
+
+    {"track": "databases", "name": "SQL-안티패턴", "scenarios": ["S05", "S06"], "focus": "파괴적 스키마 변경 방지·안전한 마이그레이션"},
+    {"track": "databases", "name": "오라클-성능-고도화-원리와-해법-아키텍처-및-트랜잭션-동시성제어", "scenarios": ["S04", "S05", "S13"], "focus": "락 경합·트랜잭션 격리·50% 부하 구간 병목"},
+    {"track": "databases", "name": "실용-SQL", "scenarios": ["S05", "S06"], "focus": "PostgreSQL 데이터 정의어·제약조건 동작"},
+    {"track": "databases", "name": "친절한-SQL-튜닝", "scenarios": ["S04"], "focus": "커넥션 풀·인덱스·지연시간 진단"},
+
+    {"track": "coding-style-refactoring-principles", "name": "리팩터링-2판", "scenarios": ["S05", "S09"], "focus": "브랜치 바이 추상화(Branch by Abstraction)·점진 전환"},
+    {"track": "coding-style-refactoring-principles", "name": "레거시코드활용전략", "scenarios": ["S09", "S14"], "focus": "안전한 변경 이음매(Seam)·특성화 검증"},
+    {"track": "coding-style-refactoring-principles", "name": "유닛-테스팅-단위-테스트", "scenarios": ["S01", "S10", "S11"], "focus": "결정적 상태 머신 단위·시뮬레이션 테스트"},
+    {"track": "coding-style-refactoring-principles", "name": "서비스-디자인-패턴", "scenarios": ["S07", "S09"], "focus": "웹 서비스 진화·하위 호환 계약"},
+    {"track": "coding-style-refactoring-principles", "name": "Apache-Jmenter-오픈소스로-대용량-웹-서비스-성능-테스트하기", "scenarios": ["S03", "S04"], "focus": "부하 테스트·p95/p99 꼬리 지연시간 실측"},
+    {"track": "coding-style-refactoring-principles", "name": "실용주의-프로그래머", "scenarios": ["S10", "S14"], "focus": "가역성·방어적 설계·자동화"},
+
+    {"track": "networking", "name": "HTTP-완벽-가이드", "scenarios": ["S08", "S09", "S13"], "focus": "HTTP 상태 코드·프록시·세션 어피니티·캐시 및 ETag"},
+
+    {"track": "research", "name": "Time, clocks, and the ordering of events in a distributed system", "scenarios": ["S02", "S10"], "focus": "분산 시스템 이벤트 순서·관찰 창 정합성"},
+    {"track": "research", "name": "Microsoft Word - sosp067-decandia1", "scenarios": ["S02", "S04"], "focus": "Amazon Dynamo — 99.9 백분위수 서비스 수준 협약 기반 운영"},
+
+    {"track": "learning", "name": "Docs-for-Developers", "scenarios": ["S14"], "focus": "실전 런북·시나리오 문서 구조"},
+    {"track": "learning", "name": "개발자를-위한-글쓰기-가이드", "scenarios": ["S14"], "focus": "사실·근거 중심 기술 문서 작성 기준"}
+  ],
+  "official_docs_downloads": [
+    {"path": "gcp/cloud-run-rollouts-rollbacks-traffic-migration.html", "url": "https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration", "category": "Google Cloud Run", "scenarios": ["S01", "S03", "S10", "S14"]},
+    {"path": "gcp/cloud-run-managing-revisions.html", "url": "https://cloud.google.com/run/docs/managing/revisions", "category": "Google Cloud Run", "scenarios": ["S10", "S11", "S14"]},
+    {"path": "gcp/cloud-run-session-affinity.html", "url": "https://cloud.google.com/run/docs/configuring/session-affinity", "category": "Google Cloud Run", "scenarios": ["S08", "S09"]},
+    {"path": "gcp/cloud-run-healthchecks.html", "url": "https://cloud.google.com/run/docs/configuring/healthchecks", "category": "Google Cloud Run", "scenarios": ["S03"]},
+    {"path": "gcp/cloud-run-monitoring.html", "url": "https://cloud.google.com/run/docs/monitoring", "category": "Google Cloud Run", "scenarios": ["S01", "S02", "S04"]},
+    {"path": "gcp/cloud-run-best-practices.html", "url": "https://cloud.google.com/run/docs/tips/general", "category": "Google Cloud Run", "scenarios": ["S03", "S08", "S12"]},
+    {"path": "gcp/cloud-monitoring-timeseries-list.html", "url": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.timeSeries/list", "category": "Google Cloud Monitoring", "scenarios": ["S01", "S02", "S04"]},
+    {"path": "gcp/cloud-deploy-canary.html", "url": "https://cloud.google.com/deploy/docs/deployment-strategies/canary", "category": "Google Cloud Deploy", "scenarios": ["S01", "S02", "S10"]},
+    {"path": "gcp/cloud-deploy-verify.html", "url": "https://cloud.google.com/deploy/docs/verify-deployment", "category": "Google Cloud Deploy", "scenarios": ["S03", "S13"]},
+    {"path": "sre/sre-book-release-engineering.html", "url": "https://sre.google/sre-book/release-engineering/", "category": "Google SRE", "scenarios": ["S10", "S14"]},
+    {"path": "sre/sre-workbook-canarying-releases.html", "url": "https://sre.google/workbook/canarying-releases/", "category": "Google SRE", "scenarios": ["S01", "S02", "S03", "S04", "S07", "S14"]},
+    {"path": "sre/sre-workbook-alerting-on-slos.html", "url": "https://sre.google/workbook/alerting-on-slos/", "category": "Google SRE", "scenarios": ["S02", "S04"]},
+    {"path": "sre/sre-workbook-implementing-slos.html", "url": "https://sre.google/workbook/implementing-slos/", "category": "Google SRE", "scenarios": ["S01", "S02"]},
+    {"path": "patterns/fowler-canary-release.html", "url": "https://martinfowler.com/bliki/CanaryRelease.html", "category": "Continuous Delivery Patterns", "scenarios": ["S01", "S02", "S14"]},
+    {"path": "patterns/fowler-blue-green-deployment.html", "url": "https://martinfowler.com/bliki/BlueGreenDeployment.html", "category": "Continuous Delivery Patterns", "scenarios": ["S14"]},
+    {"path": "patterns/fowler-parallel-change.html", "url": "https://martinfowler.com/bliki/ParallelChange.html", "category": "Continuous Delivery Patterns", "scenarios": ["S05", "S06", "S07"]},
+    {"path": "patterns/fowler-feature-toggles.html", "url": "https://martinfowler.com/articles/feature-toggles.html", "category": "Continuous Delivery Patterns", "scenarios": ["S09", "S14"]},
+    {"path": "patterns/fowler-evolutionary-database-design.html", "url": "https://martinfowler.com/articles/evodb.html", "category": "Continuous Delivery Patterns", "scenarios": ["S05", "S06"]},
+    {"path": "patterns/dora-deployment-automation.html", "url": "https://dora.dev/capabilities/deployment-automation/", "category": "DORA", "scenarios": ["S10", "S14"]},
+    {"path": "patterns/dora-trunk-based-development.html", "url": "https://dora.dev/capabilities/trunk-based-development/", "category": "DORA", "scenarios": ["S10"]},
+    {"path": "patterns/trunk-based-development.html", "url": "https://trunkbaseddevelopment.com/", "category": "DORA", "scenarios": ["S10"]},
+    {"path": "platform/flyway-ignore-migration-patterns.html", "url": "https://documentation.red-gate.com/fd/ignore-migration-patterns-277578916.html", "category": "Flyway", "scenarios": ["S05", "S06"]},
+    {"path": "platform/github-actions-environments.html", "url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments", "category": "GitHub Actions", "scenarios": ["S10", "S11"]},
+    {"path": "platform/nextjs-self-hosting.html", "url": "https://nextjs.org/docs/app/guides/self-hosting", "category": "Next.js", "scenarios": ["S09"]}
+  ],
+  "official_docs_symlinks": [
+    {"name": "freeride-official-docs-index.md", "target": "../../../freeride/references/OFFICIAL_DOCS_AND_SOURCES.md"},
+    {"name": "docker-docs", "target": "../../../freeride/.opensource/docker-docs"},
+    {"name": "docker-docs-md", "target": "../../../freeride/cloud-devops/contents/Docker - docs.docker.com.md"},
+    {"name": "kubernetes-docs-md", "target": "../../../freeride/cloud-devops/contents/Kubernetes - kubernetes.io.md"},
+    {"name": "kubernetes-website", "target": "../../../freeride/.opensource/kubernetes-website"},
+    {"name": "opentelemetry-specification", "target": "../../../freeride/.opensource/opentelemetry-specification"},
+    {"name": "sqlite-doc", "target": "../../../freeride/.opensource/sqlite-doc"},
+    {"name": "argo-rollouts-docs", "target": "../oss-src/argo-rollouts/docs"},
+    {"name": "flagger-docs", "target": "../oss-src/flagger/docs"},
+    {"name": "kayenta-docs", "target": "../oss-src/kayenta/docs"}
+  ],
+  "oss_cloned": [
+    {"name": "argo-rollouts", "url": "https://github.com/argoproj/argo-rollouts.git", "focus": "카나리 단계·AnalysisRun·자동 롤백 표준 구현"},
+    {"name": "flagger", "url": "https://github.com/fluxcd/flagger.git", "focus": "점진적 트래픽 전환·메트릭 템플릿·웹훅 게이트"},
+    {"name": "kayenta", "url": "https://github.com/spinnaker/kayenta.git", "focus": "Google+Netflix 자동 카나리 분석(Mann-Whitney U 통계 판정)"},
+    {"name": "flyway", "url": "https://github.com/flyway/flyway.git", "focus": "데이터베이스 마이그레이션 검증 및 ignoreMigrationPatterns 구현"}
+  ],
+  "oss_linked_freeride": [
+    "prometheus",
+    "opentelemetry-specification",
+    "terraform",
+    "postgres",
+    "sqlite",
+    "next.js",
+    "spring-boot",
+    "spring-framework",
+    "sqlfluff",
+    "kubernetes",
+    "cpython",
+    "scipy",
+    "statsmodels"
+  ]
+}

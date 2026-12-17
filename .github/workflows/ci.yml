@@ -1,0 +1,70 @@
+# ---
+# title: ci
+# description: canary-rollout-lab의 Gitleaks·actionlint·ruff·mypy strict·S01~S14 시나리오 시뮬레이션을 강제 검증하는 지속적 통합 워크플로
+# authors: [coralstay]
+# license: AGPL-3.0-only
+# status: draft
+# created_date: '2026-12-17'
+# updated_date: '2026-12-17'
+# ---
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-canary-engine:
+    name: Canary Engine Scenarios & Static Gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run gitleaks secret scan (full git history)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lint GitHub Actions workflows (actionlint v1.7.12, SHA-256 verified)
+        run: |
+          ACTIONLINT_SHA256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+          TARBALL="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz" -o "$TARBALL"
+          echo "${ACTIONLINT_SHA256}  ${TARBALL}" | sha256sum -c -
+          tar -xzf "$TARBALL" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" .github/workflows/*.yml
+
+      - name: Set up Python via uv (pinned)
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.12.9"
+          python-version: "3.12"
+
+      - name: Enforce source headers and 4 sections on every file
+        env:
+          SOURCE_HEADER_SHA: e3b8c121f6a47f93b2f4fe8f9902bd37998b4c17
+        run: |
+          git clone --quiet https://github.com/coralstay/source-header.git "$RUNNER_TEMP/source-header"
+          git -C "$RUNNER_TEMP/source-header" checkout --quiet "$SOURCE_HEADER_SHA"
+          python3 "$RUNNER_TEMP/source-header/source-header.py" lint --strict .
+
+      - name: Run ruff lint and mypy strict type check
+        run: |
+          uvx ruff==0.14.10 check engine tests references/sync_references.py scripts
+          uvx mypy==2.5.0 --strict engine references/sync_references.py scripts
+
+      - name: Run S01~S14 deployment scenario simulations and contract tests
+        run: |
+          python3 -m unittest discover -s tests -p "test_*.py" -v
