@@ -70,7 +70,13 @@
     {"path": "patterns/trunk-based-development.html", "url": "https://trunkbaseddevelopment.com/", "category": "DORA", "scenarios": ["S10"]},
     {"path": "platform/flyway-ignore-migration-patterns.html", "url": "https://documentation.red-gate.com/fd/ignore-migration-patterns-277578916.html", "category": "Flyway", "scenarios": ["S05", "S06"]},
     {"path": "platform/github-actions-environments.html", "url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments", "category": "GitHub Actions", "scenarios": ["S10", "S11"]},
-    {"path": "platform/nextjs-self-hosting.html", "url": "https://nextjs.org/docs/app/guides/self-hosting", "category": "Next.js", "scenarios": ["S09"]}
+    {"path": "platform/nextjs-self-hosting.html", "url": "https://nextjs.org/docs/app/guides/self-hosting", "category": "Next.js", "scenarios": ["S09"]},
+    {"path": "openfeature/specification.html", "url": "https://openfeature.dev/specification/", "category": "CNCF OpenFeature", "scenarios": ["S09", "S14"]},
+    {"path": "openfeature/concepts-provider.html", "url": "https://openfeature.dev/docs/reference/concepts/provider", "category": "CNCF OpenFeature", "scenarios": ["S09", "S14"]},
+    {"path": "openfeature/concepts-hooks.html", "url": "https://openfeature.dev/docs/reference/concepts/hooks", "category": "CNCF OpenFeature", "scenarios": ["S01", "S09"]},
+    {"path": "openfeature/concepts-evaluation-context.html", "url": "https://openfeature.dev/docs/reference/concepts/evaluation-context", "category": "CNCF OpenFeature", "scenarios": ["S09"]},
+    {"path": "openfeature/sdk-python.html", "url": "https://openfeature.dev/docs/reference/sdks/server/python", "category": "CNCF OpenFeature", "scenarios": ["S09", "S14"]},
+    {"path": "openfeature/sdk-java.html", "url": "https://openfeature.dev/docs/reference/sdks/server/java", "category": "CNCF OpenFeature", "scenarios": ["S09", "S14"]}
   ],
   "official_docs_symlinks": [
     {"name": "freeride-official-docs-index.md", "target": "../../../freeride/references/OFFICIAL_DOCS_AND_SOURCES.md"},

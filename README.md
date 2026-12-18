@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-17'
-updated_date: '2026-12-17'
+updated_date: '2026-12-18'
 ---
 <!--
 [왜] 서비스 저장소(media-orchestrator, settlebook)마다 카나리·롤아웃 로직을 중복 복붙하는 드리프트를 없애고, 보유 도서·공식 문서·표준 오픈소스에 근거한 14대 배포 시나리오와 실행 검증 엔진을 단일 정본 저장소로 운영한다.
@@ -16,7 +16,7 @@ updated_date: '2026-12-17'
 
 # canary-rollout-lab
 
-**근거 기반 프롬프팅(`freeride` 도서 35종 · 공식 문서 34건 · 오픈소스 참조 17종)으로 설계하고, 14대 실전 배포·장애 시나리오(`S01~S14`)를 결정적 Python 시뮬레이션으로 검증하는 순수 Python 3 카나리·단계적 롤아웃 제어 엔진 저장소입니다.**
+**근거 기반 프롬프팅(`freeride` 도서 35종 · 공식 문서 40건 · 오픈소스 참조 17종)으로 설계하고, 14대 실전 배포·장애 시나리오(`S01~S14`)를 결정적 Python 시뮬레이션으로 검증하는 순수 Python 3 카나리·단계적 롤아웃 제어 엔진 저장소입니다.**
 
 - **적용 대상 서비스**:
   - [`coralstay/media-orchestrator`](https://github.com/coralstay/media-orchestrator) (단일 Cloud Run 게이트웨이 + Google Cloud Storage 작업 상태 공유)
@@ -41,7 +41,7 @@ updated_date: '2026-12-17'
   ├── engine/sql_migration_guard.py  ← 파괴적 DDL 정적 차단(S05) · Flyway *:future 검사(S06)
   ├── docs/scenarios/                ← 14대 실전 배포 시나리오 정본 (S01 ~ S14)
   ├── tests/scenarios/               ← S01 ~ S14 1:1 실행 가능 장애 주입·자동 롤백 시뮬레이션
-  └── references/                    ← 도서 35종 링크 · 공식 문서 34건 · argo-rollouts/flagger/kayenta/flyway
+  └── references/                    ← 도서 35종 링크 · 공식 문서 40건 · argo-rollouts/flagger/kayenta/flyway
 ```
 
 ---
@@ -54,6 +54,7 @@ updated_date: '2026-12-17'
   - [`S10~S14`: 파이프라인 동시성 · 좀비 복구 · Terraform 보호 · 원장 비오염 · 10초 비상 롤백](./docs/scenarios/S10_S14_PIPELINE_INFRA_AND_RECOVERY.md)
 - **참조 근거 매니페스트**: [`references/MANIFEST.md`](./references/MANIFEST.md) (`python3 references/sync_references.py --all --render`로 전체 재현)
 - **에이전틱 프로그래밍 4경계 거버넌스**: [`docs/AGENTIC_PUSH_CI_CD_GOVERNANCE.md`](./docs/AGENTIC_PUSH_CI_CD_GOVERNANCE.md) (모델 C + SSH `git push` 클릭 잠금 + `production` GitHub Environments 사람 승인 게이트)
+- **CNCF OpenFeature 객체지향 피처 플래그**: [`docs/OPENFEATURE_OOP_ARCHITECTURE.md`](./docs/OPENFEATURE_OOP_ARCHITECTURE.md) (인프라 카나리 + 애플리케이션 계층 OpenFeature 표준 2계층 설계)
 
 ---
 
