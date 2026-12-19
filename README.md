@@ -41,9 +41,7 @@ flowchart LR
 | :--- | :--- |
 | **런타임 · 의존성** | `Python 3` 표준 라이브러리 전용 (외부 패키지 `0개`, 로컬·GitHub Actions 동일 실행) |
 | **제어 엔진 · 가드** | `engine/canary_rollout.py`(상태 머신) · `engine/sql_migration_guard.py`(파괴적 DDL 차단) |
-| **시나리오 · 품질 게이트** | `S01~S14` 14대 장애 주입 시뮬레이션(`23/23 OK`) · `ruff` · `mypy --strict` · `actionlint` · `source-header --strict` · `docsync check --strict` |
-
-## 저장소 구조
+| **시나리오 · 품질 게이트** | 단위·계약 테스트 **`23/23 OK`**(`S01~S14` 시나리오 시뮬레이션 15건 + 가드 3건 + 워크플로·참조 계약 5건) · `ruff` · `mypy --strict` · `actionlint` · `source-header --strict` · `docsync check --strict` |
 
 ```text
 [서비스 저장소: media-orchestrator / settlebook]
@@ -59,6 +57,19 @@ flowchart LR
   ├── docs/scenarios/                ← 14대 실전 배포 시나리오 정본 (S01 ~ S14)
   ├── tests/scenarios/               ← S01 ~ S14 1:1 실행 가능 장애 주입·자동 롤백 시뮬레이션
   └── references/                    ← 도서 35종 링크 · 공식 문서 40건 · argo-rollouts/flagger/kayenta/flyway
+```
+
+## 저장소 구조
+
+```text
+canary-rollout-lab/
+├── engine/                 # 순수 Python 3 제어 엔진(canary_rollout.py) · SQL 가드(sql_migration_guard.py)
+├── docs/                   # 14대 시나리오 정본(scenarios/) · 거버넌스·OpenFeature 명세 · docsync 원장(docsync/)
+├── tests/                  # 시나리오 시뮬레이션(scenarios/ 15건) · 푸시/에이전트 가드(3건) · 워크플로/참조 계약(5건)
+├── references/             # 도서·공식 문서·오픈소스 매니페스트 및 동기화 도구(sync_references.py)
+├── scripts/                # 에이전트·훅 보조 스크립트
+├── .github/workflows/      # 지속적 통합(ci.yml: ruff·mypy·actionlint·source-header·docsync·unittest)
+└── Makefile                # make test · lint · refs-sync · refs-verify 실행 진입점
 ```
 
 ---
