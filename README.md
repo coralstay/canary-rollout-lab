@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-17'
-updated_date: '2026-12-18'
+updated_date: '2026-12-19'
 ---
 <!--
 [왜] 서비스 저장소(media-orchestrator, settlebook)마다 카나리·롤아웃 로직을 중복 복붙하는 드리프트를 없애고, 보유 도서·공식 문서·표준 오픈소스에 근거한 14대 배포 시나리오와 실행 검증 엔진을 단일 정본 저장소로 운영한다.
@@ -27,6 +27,23 @@ updated_date: '2026-12-18'
 ---
 
 ## 아키텍처 및 제어 흐름
+
+```mermaid
+flowchart LR
+    Svc["서비스 저장소<br/>media-orchestrator · settlebook<br/>deploy/rollout.json"] -->|"40자리 불변 커밋 해시 고정 호출"| Engine["canary_rollout.py<br/>start · observe · advance · rollback · status"]
+    Svc -->|"PR 정적 게이트 (S05 · S06)"| Guard["sql_migration_guard.py<br/>파괴적 DDL 차단 · Flyway *:future 검사"]
+    Engine -->|"트래픽 분할 1% → 5% → 25% → 50%<br/>30분 감시 자동 롤백"| Run["Google Cloud Run v2<br/>추가 고정비 $0.00/월"]
+```
+
+## 확정 기술 스택 및 검증 게이트
+
+| 영역 | 구성 |
+| :--- | :--- |
+| **런타임 · 의존성** | `Python 3` 표준 라이브러리 전용 (외부 패키지 `0개`, 로컬·GitHub Actions 동일 실행) |
+| **제어 엔진 · 가드** | `engine/canary_rollout.py`(상태 머신) · `engine/sql_migration_guard.py`(파괴적 DDL 차단) |
+| **시나리오 · 품질 게이트** | `S01~S14` 14대 장애 주입 시뮬레이션(`23/23 OK`) · `ruff` · `mypy --strict` · `actionlint` · `source-header --strict` · `docsync check --strict` |
+
+## 저장소 구조
 
 ```text
 [서비스 저장소: media-orchestrator / settlebook]
