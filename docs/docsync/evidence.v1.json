@@ -1,6 +1,6 @@
 {
   "entries": [],
-  "facts_sha256": "86b7a271906e0a648f238ab5c8cbe6e63e207716a4c86e886a23c059834249ad",
+  "facts_sha256": "ec73ed12384ddedc363c5a23283aa2100fa967a4d12a4fe6c525aa67ef37ebe1",
   "repository": "coralstay/canary-rollout-lab",
   "schema_version": 1
 }
