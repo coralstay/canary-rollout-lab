@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 공개 저장소에서 에이전트가 헤더 4절을 지우거나, HTTPS 토큰으로 enclave-ssh-queue 푸시 클릭 승인을 우회하거나, --no-verify로 훅을 건너뛰거나, 운영 배포(prod/advance/promote)를 무단 실행하는 것을 도구 실행 전 확정 차단해야 한다.
 # [동작] PreToolUse JSON(toolCall.name·args)을 읽어 파일 편집의 헤더 4절 삭제와 run_command의 훅 우회·HTTPS 푸시·main 직접 푸시·운영 배포 워크플로 실행을 거부하며 예외 시 fail-closed로 거부한다.
@@ -146,10 +146,18 @@ def check_file_tool(name: str, args: dict[str, Any]) -> str | None:
     )
 
 
+def _bin_index(tokens: list[str], binary_name: str) -> int | None:
+    for idx, tok in enumerate(tokens):
+        if Path(tok).name == binary_name:
+            return idx
+    return None
+
+
 def _skips_commit_hooks(tokens: list[str]) -> bool:
-    if "git" not in tokens:
+    git_idx = _bin_index(tokens, "git")
+    if git_idx is None:
         return False
-    after_git = tokens[tokens.index("git") + 1 :]
+    after_git = tokens[git_idx + 1 :]
     if "commit" not in after_git:
         return False
     for arg in after_git[after_git.index("commit") + 1 :]:
@@ -166,18 +174,22 @@ def _skips_commit_hooks(tokens: list[str]) -> bool:
 
 def _targets_main_branch(push_args: list[str]) -> bool:
     for tok in push_args:
+        if tok in ("--all", "--mirror"):
+            return True
         if tok.startswith("-"):
             continue
-        dst = tok.split(":", 1)[1] if ":" in tok else tok
+        refspec = tok.lstrip("+")
+        dst = refspec.split(":", 1)[1] if ":" in refspec else refspec
         if dst in MAIN_PUSH_REFS:
             return True
     return False
 
 
 def _check_git_push_tokens(tokens: list[str]) -> str | None:
-    if "git" not in tokens:
+    git_idx = _bin_index(tokens, "git")
+    if git_idx is None:
         return None
-    after_git = tokens[tokens.index("git") + 1 :]
+    after_git = tokens[git_idx + 1 :]
     if "push" not in after_git:
         return None
     push_idx = after_git.index("push")
@@ -185,8 +197,9 @@ def _check_git_push_tokens(tokens: list[str]) -> str | None:
     push_args = after_git[push_idx + 1 :]
     if "--no-verify" in push_args:
         return "git push --no-verify 는 금지입니다. .githooks/pre-push 공개·비밀 검증을 통과시켜 푸시하세요."
-    if any("credential.helper" in tok for tok in pre_push_args) or any(
-        tok.startswith(("https://", "http://")) for tok in push_args
+    if (
+        any("credential.helper" in tok.lower() or "insteadof" in tok.lower() for tok in pre_push_args)
+        or any(tok.startswith(("https://", "http://")) for tok in push_args)
     ):
         return (
             "HTTPS 우회 푸시는 금지입니다. enclave-ssh-queue 클릭 승인을 거치는 SSH(origin, git@github.com:...)로만 푸시하세요."
@@ -197,20 +210,35 @@ def _check_git_push_tokens(tokens: list[str]) -> str | None:
 
 
 def _check_prod_workflow_tokens(tokens: list[str]) -> str | None:
-    if len(tokens) < 3 or tokens[0] != "gh" or tokens[1] != "workflow" or tokens[2] != "run":
+    gh_idx = _bin_index(tokens, "gh")
+    if gh_idx is None or gh_idx + 2 >= len(tokens):
         return None
-    joined = " ".join(tokens[3:])
-    if re.search(r"\bdeploy_env=prod\b", joined):
+    if tokens[gh_idx + 1] != "workflow" or tokens[gh_idx + 2] != "run":
+        return None
+    joined = " ".join(tokens[gh_idx + 3 :])
+    if re.search(r"(?:(?:^|[\s])-[fF]|[^A-Za-z0-9_]|^)deploy_env\s*=\s*prod\b", joined) or re.search(
+        r'"deploy_env"\s*:\s*"prod"', joined
+    ):
         return "운영 배포(deploy_env=prod)는 사람 승인 경계입니다. GitHub Actions UI 또는 사람 확인 후 실행하세요."
-    if re.search(r"\baction=(?:advance|promote)\b", joined):
+    if re.search(r"(?:(?:^|[\s])-[fF]|[^A-Za-z0-9_]|^)action\s*=\s*(?:advance|promote)\b", joined) or re.search(
+        r'"action"\s*:\s*"(?:advance|promote)"', joined
+    ):
         return "운영 카나리 승격(advance/promote)은 사람 승인 경계입니다. GitHub Environment(production) 승인을 거치세요."
+    if "--json" in tokens[gh_idx + 3 :]:
+        return "gh workflow run --json 입력은 사람 승인 경계 우회 가능성으로 금지입니다. 명시적 -f 인자로 실행하세요."
     return None
 
 
 def check_command(command: str) -> str | None:
-    if "hooksPath" in command and not re.search(r"core\.hooksPath\s+\.githooks\b", command):
-        return "core.hooksPath 를 .githooks 밖으로 바꾸는 명령은 금지입니다 (pre-commit·pre-push 훅 보호)."
+    if re.search(r"\b(?:SOURCE_HEADER_BIN|GITLEAKS_BIN|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_\d+|GIT_CONFIG_PARAMETERS)\s*=", command):
+        return "훅 바이너리·Git 설정 환경 변수 덮어쓰기는 금지입니다 (pre-commit·pre-push 훅 보호)."
     for segment in SHELL_SPLIT_RE.split(command):
+        if "hookspath" in segment.lower() and not re.search(
+            r"^\s*(?:\S*/)?git\s+config(?:\s+--local)?\s+core\.hooksPath\s+\.githooks\s*$",
+            segment,
+            re.IGNORECASE,
+        ):
+            return "core.hooksPath 를 .githooks 밖으로 바꾸는 명령은 금지입니다 (pre-commit·pre-push 훅 보호)."
         try:
             tokens = shlex.split(segment)
         except ValueError:

@@ -29,13 +29,31 @@ FALLBACK = Path.home() / "githubs" / "bin" / "source-header"
 def find_tool() -> str | None:
     override = os.environ.get("SOURCE_HEADER_BIN")
     if override:
-        return override if Path(override).exists() else None
+        p = Path(override)
+        return str(p) if p.is_file() and os.access(p, os.X_OK) else None
     found = shutil.which("source-header")
     if found:
         return found
-    if FALLBACK.exists():
+    if FALLBACK.is_file() and os.access(FALLBACK, os.X_OK):
         return str(FALLBACK)
     return None
+
+
+def is_merge_in_progress() -> bool:
+    """실제 git 병합(MERGE_HEAD/SQUASH_MSG 파일 존재) 중인지 판별한다(동명 브랜치/태그 오탐 차단)."""
+    for marker in ("MERGE_HEAD", "SQUASH_MSG"):
+        try:
+            proc = subprocess.run(  # noqa: S603
+                ["git", "rev-parse", "--git-path", marker],  # noqa: S607
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError:
+            return False
+        if proc.returncode == 0 and proc.stdout.strip() and Path(proc.stdout.strip()).is_file():
+            return True
+    return False
 
 
 def main() -> int:
@@ -46,7 +64,12 @@ def main() -> int:
             "~/githubs/bin 을 PATH 에 두거나 SOURCE_HEADER_BIN 을 지정하세요.\n"
         )
         return 1
-    for step in (["fix", "--staged"], ["lint", "--staged", "--strict"]):
+    steps: tuple[list[str], ...] = (
+        (["lint", "--staged", "--strict"],)
+        if is_merge_in_progress()
+        else (["fix", "--staged"], ["lint", "--staged", "--strict"])
+    )
+    for step in steps:
         code = subprocess.call([tool, *step])  # noqa: S603
         if code != 0:
             return code

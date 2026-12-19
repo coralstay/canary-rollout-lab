@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 카나리 진행 중 파괴적 데이터 정의어(DROP/RENAME/TYPE 변경/기본값 없는 NOT NULL 추가)가 실행되면 트래픽 90~99%를 처리 중인 구 리비전이 즉시 장애에 빠지고, 롤백 후 구 리비전이 재기동할 때 Flyway 미래 버전 검증으로 부팅이 막힌다.
 # [동작] 마이그레이션 SQL 파일에서 확장-전환-축소(Expand-and-Contract) 원칙을 위반하는 파괴적 구문을 정적 검사하고, 선택적으로 Spring 설정에서 ignore-migration-patterns=*:future 적용 여부를 검증한다.
@@ -41,18 +41,35 @@ _RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
     ),
     (
         "NO_DROP_COLUMN",
-        re.compile(r"\bDROP\s+COLUMN\b", re.IGNORECASE),
+        re.compile(
+            r"\bALTER\s+TABLE\b[^;]*\bDROP\s+(?:COLUMN\s+)?(?:IF\s+EXISTS\s+)?(?!CONSTRAINT\b|INDEX\b)[A-Za-z_\"][A-Za-z0-9_.\"]*",
+            re.IGNORECASE | re.DOTALL,
+        ),
         "DROP COLUMN은 구 리비전의 SELECT/INSERT를 즉시 깨뜨립니다. 축소 단계는 구 리비전 완전 제거 후 별도 릴리스로 분리하세요.",
     ),
     (
         "NO_RENAME_COLUMN_OR_TABLE",
-        re.compile(r"\bRENAME\s+(?:COLUMN|TO)\b", re.IGNORECASE),
+        re.compile(
+            r"\bRENAME\s+(?:(?:COLUMN\s+)?[A-Za-z_\"][A-Za-z0-9_.\"]*\s+TO|TO)\b",
+            re.IGNORECASE,
+        ),
         "RENAME은 구·신 리비전 동시 공존을 파괴합니다. 새 이름 추가 후 이중 쓰기·백필 단계를 거치세요.",
     ),
     (
         "NO_ALTER_COLUMN_TYPE",
-        re.compile(r"\bALTER\s+COLUMN\b[^;]*\b(?:SET\s+DATA\s+)?TYPE\b", re.IGNORECASE | re.DOTALL),
+        re.compile(
+            r"\bALTER\s+TABLE\b[^;]*\bALTER\s+(?:COLUMN\s+)?[A-Za-z_\"][A-Za-z0-9_.\"]*\s+(?:SET\s+DATA\s+)?TYPE\b",
+            re.IGNORECASE | re.DOTALL,
+        ),
         "컬럼 타입 직접 변경은 ACCESS EXCLUSIVE 잠금 및 구 리비전 역직렬화 오류를 유발합니다.",
+    ),
+    (
+        "NO_SET_NOT_NULL",
+        re.compile(
+            r"\bALTER\s+TABLE\b[^;]*\bALTER\s+(?:COLUMN\s+)?[A-Za-z_\"][A-Za-z0-9_.\"]*\s+SET\s+NOT\s+NULL\b",
+            re.IGNORECASE | re.DOTALL,
+        ),
+        "기존 컬럼 SET NOT NULL은 구 리비전 INSERT 실패와 테이블 전체 스캔 잠금을 유발합니다.",
     ),
     (
         "NO_TRUNCATE_TABLE",
@@ -61,8 +78,8 @@ _RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
     ),
 )
 
-_ADD_COLUMN_STMT_RE = re.compile(
-    r"\bADD\s+COLUMN\b[^;]*",
+_ADD_COLUMN_CLAUSE_RE = re.compile(
+    r"\bADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?!CONSTRAINT\b|PRIMARY\b|FOREIGN\b|UNIQUE\b|CHECK\b)[^,;]*",
     re.IGNORECASE | re.DOTALL,
 )
 _NOT_NULL_RE = re.compile(r"\bNOT\s+NULL\b", re.IGNORECASE)
@@ -70,19 +87,42 @@ _DEFAULT_RE = re.compile(r"\bDEFAULT\b", re.IGNORECASE)
 
 
 def _strip_sql_comments(sql: str) -> str:
-    """블록 주석과 한 줄 주석을 줄 수를 유지한 채 공백으로 치환한다."""
-    def _preserve_newlines(match: re.Match[str]) -> str:
-        return "\n" * match.group(0).count("\n")
-
-    no_block = re.sub(r"/\*.*?\*/", _preserve_newlines, sql, flags=re.DOTALL)
-    lines = []
-    for line in no_block.splitlines():
-        if "--" in line:
-            idx = line.index("--")
-            lines.append(line[:idx])
-        else:
-            lines.append(line)
-    return "\n".join(lines)
+    """문자열 리터럴('...') 안의 기호는 보존하면서 블록·한 줄 주석만 줄 수를 유지한 채 제거한다."""
+    out: list[str] = []
+    i = 0
+    n = len(sql)
+    while i < n:
+        ch = sql[i]
+        if ch == "'":
+            out.append(ch)
+            i += 1
+            while i < n:
+                out.append(sql[i])
+                if sql[i] == "'":
+                    if i + 1 < n and sql[i + 1] == "'":
+                        out.append(sql[i + 1])
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and sql[i + 1] == "*":
+            end = sql.find("*/", i + 2)
+            chunk = sql[i:] if end == -1 else sql[i : end + 2]
+            out.append("\n" * chunk.count("\n"))
+            i = n if end == -1 else end + 2
+            continue
+        if ch == "-" and i + 1 < n and sql[i + 1] == "-":
+            end = sql.find("\n", i + 2)
+            if end == -1:
+                break
+            out.append("\n")
+            i = end + 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 def _has_allow_override(raw_sql: str, line_no: int) -> bool:
@@ -112,7 +152,7 @@ def scan_sql_text(file_label: str, raw_sql: str) -> list[SqlViolation]:
                     snippet=snippet,
                 )
             )
-    for match in _ADD_COLUMN_STMT_RE.finditer(cleaned):
+    for match in _ADD_COLUMN_CLAUSE_RE.finditer(cleaned):
         stmt = match.group(0)
         if _NOT_NULL_RE.search(stmt) and not _DEFAULT_RE.search(stmt):
             line_no = cleaned.count("\n", 0, match.start()) + 1
@@ -146,7 +186,7 @@ def scan_migration_dir(directory: Path) -> list[SqlViolation]:
 def check_flyway_future_tolerant(config_paths: list[Path]) -> tuple[bool, list[str]]:
     """Spring Boot 설정 파일에 Flyway 미래 마이그레이션 허용(*:future)이 선언되어 있는지 검증한다."""
     missing: list[str] = []
-    pattern = re.compile(r"ignore-migration-patterns\s*[:=]\s*['\"]?[^#\n]*\*:future", re.IGNORECASE)
+    pattern = re.compile(r"^\s*ignore-migration-patterns\s*[:=]\s*['\"]?[^#\n]*\*:future", re.IGNORECASE | re.MULTILINE)
     for cfg in config_paths:
         if not cfg.is_file():
             missing.append(f"{cfg} (파일 없음)")

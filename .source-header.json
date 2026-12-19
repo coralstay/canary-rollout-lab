@@ -1,5 +1,7 @@
 {
-  "include": ["**"],
+  "include": [
+    "**"
+  ],
   "exclude": [
     "references/books/**",
     "references/official-docs/**",
@@ -11,6 +13,11 @@
     "**/.mypy_cache/**",
     "**/.venv/**",
     "**/*.bak",
-    "**/*.bak/**"
+    "**/*.bak/**",
+    "docs/docsync/facts.v1.json",
+    "docs/docsync/evidence.v1.json",
+    "docs/.legacy/**",
+    "**/.legacy/**",
+    "**/*.legacy"
   ]
 }
