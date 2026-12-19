@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 name: ci
 
@@ -68,3 +68,6 @@ jobs:
       - name: Run S01~S14 deployment scenario simulations and contract tests
         run: |
           python3 -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Enforce offline docsync v1 documentation consistency
+        uses: coralstay/docsync/actions/check@98c233d00df4c616838481c74a312551802ee1dc # v1.0.1
