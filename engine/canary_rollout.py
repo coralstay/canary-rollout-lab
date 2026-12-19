@@ -369,13 +369,16 @@ def compute_next_step(current_percent: int, steps: tuple[int, ...]) -> int:
 
 def _is_isolated_cold_start_tail(
     *,
+    baseline: RevisionMetrics,
     canary: RevisionMetrics,
     synthetic: ProbeSummary,
     thresholds: AnalysisThresholds,
 ) -> bool:
-    """스케일-투-제로 소표본 구간에서 단일 콜드 스타트 1건이 p95만 오염시킨 오탐 여부를 판별한다(S03)."""
+    """스케일-투-제로 소표본·유휴 기준선 구간에서 콜드 스타트 1~2건이 p95만 오염시킨 오탐 여부를 판별한다(S03)."""
+    idle_baseline = baseline.requests < thresholds.min_baseline_requests
+    max_cold_start_sample_budget = 100 if idle_baseline else 30
     return (
-        canary.requests < 30
+        canary.requests < max_cold_start_sample_budget
         and canary.errors_5xx == 0
         and canary.instance_crashes == 0
         and synthetic.total > 0
@@ -432,6 +435,7 @@ def evaluate_canary_health(
             )
 
         isolated_cold_start = _is_isolated_cold_start_tail(
+            baseline=baseline,
             canary=canary,
             synthetic=synthetic,
             thresholds=thresholds,
