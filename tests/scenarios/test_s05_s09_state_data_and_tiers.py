@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 데이터베이스 비가역 DDL, 롤백 후 Flyway 부팅 실패, 다중 서비스 버전 엇갈림, 세션·상태 분열 방어가 실제로 동작하는지 검증한다.
 # [동작] sql_migration_guard와 RolloutController 다중 계층 시뮬레이션을 실행해 위반 차단과 정상 허용 분기를 단언한다.
@@ -77,6 +77,28 @@ class StateDataAndTiersScenarioTests(unittest.TestCase):
         """
         self.assertEqual(scan_sql_text("V7__contract.sql", explicit_contract), [])
 
+        # 적대적 우회 차단: COLUMN 키워드 생략, SET NOT NULL, 쉼표 다중 ADD, 문자열 리터럴 '--' 은닉
+        evasion_sql = """
+        ALTER TABLE vouchers DROP legacy_col;
+        ALTER TABLE vouchers ALTER amount TYPE BIGINT;
+        ALTER TABLE vouchers ALTER amount SET NOT NULL;
+        ALTER TABLE vouchers RENAME old_name TO new_name;
+        ALTER TABLE vouchers ADD col_a INT DEFAULT 1, ADD col_b TEXT NOT NULL;
+        SELECT '--'; DROP TABLE users;
+        """
+        evasion_rules = {v.rule for v in scan_sql_text("V8__evasion.sql", evasion_sql)}
+        self.assertEqual(
+            evasion_rules,
+            {
+                "NO_DROP_COLUMN",
+                "NO_ALTER_COLUMN_TYPE",
+                "NO_SET_NOT_NULL",
+                "NO_RENAME_COLUMN_OR_TABLE",
+                "NO_ADD_NOT_NULL_WITHOUT_DEFAULT",
+                "NO_DROP_TABLE",
+            },
+        )
+
     def test_s06_flyway_ignore_future_migration_enforced(self) -> None:
         """S06: Spring Boot 설정에 ignore-migration-patterns: '*:future' 누락 시 실패하고 존재 시 통과한다."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -94,6 +116,14 @@ class StateDataAndTiersScenarioTests(unittest.TestCase):
             ok_good, missing_good = check_flyway_future_tolerant([good_cfg])
             self.assertTrue(ok_good)
             self.assertEqual(missing_good, [])
+
+            commented_cfg = Path(tmp) / "application-commented.yml"
+            commented_cfg.write_text(
+                "spring:\n  flyway:\n    # ignore-migration-patterns: '*:future'\n",
+                encoding="utf-8",
+            )
+            ok_commented, _ = check_flyway_future_tolerant([commented_cfg])
+            self.assertFalse(ok_commented)
 
     def test_s07_multi_tier_sequential_rollout_blocks_web_while_api_canary_is_active(self) -> None:
         """S07: settlebook 3계층(simulator->api->web)에서 api 카나리가 끝나기 전에 web 카나리 시작을 차단한다."""

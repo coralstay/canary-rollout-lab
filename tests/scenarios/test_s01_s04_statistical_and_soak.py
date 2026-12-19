@@ -271,25 +271,46 @@ class StatisticalAndSoakScenarioTests(unittest.TestCase):
         self.assertTrue(idle_overlap_cold_start.can_advance)
         self.assertTrue(any("콜드 스타트" in reason for reason in idle_overlap_cold_start.reasons))
 
-        # 반례 1a: 실트래픽 활성 기준선(>=30건)에서는 표본 30건 이상 p95 초과 시 즉시 FAIL 롤백
+        # 반례 1a: 실트래픽 활성 기준선(>= min_baseline_requests)에서는 표본 20건 이상 p95 초과 시 즉시 FAIL 롤백
         active_baseline_slow = evaluate_canary_health(
             baseline=RevisionMetrics("web-00002", requests=50, errors_5xx=0, latency_p50_ms=25.0, latency_p95_ms=180.0),
-            canary=RevisionMetrics("web-00006", requests=30, errors_5xx=0, latency_p50_ms=20.0, latency_p95_ms=5000.0),
+            canary=RevisionMetrics("web-00006", requests=20, errors_5xx=0, latency_p50_ms=20.0, latency_p95_ms=5000.0),
             synthetic=ProbeSummary(total=15, passed=15, failed=0, p95_ms=140.0),
             thresholds=thresholds,
         )
         self.assertEqual(active_baseline_slow.verdict, "FAIL")
         self.assertTrue(active_baseline_slow.should_rollback)
 
-        # 반례 1b: 유휴 기준선이라도 표본 100건 이상 구간에서의 p95 초과는 즉시 FAIL 롤백
+        # 반례 1b: 유휴 기준선이라도 표본 50건 이상 구간에서의 p95 초과는 즉시 FAIL 롤백
         large_idle_sample_slow = evaluate_canary_health(
             baseline=RevisionMetrics("web-00002", requests=0, errors_5xx=0, latency_p50_ms=0.0, latency_p95_ms=0.0),
-            canary=RevisionMetrics("web-00006", requests=100, errors_5xx=0, latency_p50_ms=20.0, latency_p95_ms=5000.0),
+            canary=RevisionMetrics("web-00006", requests=50, errors_5xx=0, latency_p50_ms=20.0, latency_p95_ms=5000.0),
             synthetic=ProbeSummary(total=15, passed=15, failed=0, p95_ms=140.0),
             thresholds=thresholds,
         )
         self.assertEqual(large_idle_sample_slow.verdict, "FAIL")
         self.assertTrue(large_idle_sample_slow.should_rollback)
+
+        # 반례 5(적대적 검증 C2): 소표본 실트래픽(14/14 100% 5xx)이 합성 프로브 15/15 성공 뒤에 숨어 PASS 되지 않아야 함
+        sub_threshold_5xx = evaluate_canary_health(
+            baseline=RevisionMetrics("web-00002", requests=0, errors_5xx=0, latency_p50_ms=0.0, latency_p95_ms=0.0),
+            canary=RevisionMetrics("web-00009", requests=14, errors_5xx=14, latency_p50_ms=50.0, latency_p95_ms=120.0),
+            synthetic=ProbeSummary(total=15, passed=15, failed=0, p95_ms=140.0),
+            thresholds=thresholds,
+        )
+        self.assertEqual(sub_threshold_5xx.verdict, "FAIL")
+        self.assertTrue(sub_threshold_5xx.should_rollback)
+        self.assertFalse(sub_threshold_5xx.can_advance)
+
+        # 반례 6(이중 계상 차단): canary=8 + synthetic=8이 합산 16으로 오판되지 않고 max(8, 8)=8 < 15로 INCONCLUSIVE
+        double_count_attempt = evaluate_canary_health(
+            baseline=RevisionMetrics("web-00002", requests=0, errors_5xx=0, latency_p50_ms=0.0, latency_p95_ms=0.0),
+            canary=RevisionMetrics("web-00009", requests=8, errors_5xx=0, latency_p50_ms=20.0, latency_p95_ms=80.0),
+            synthetic=ProbeSummary(total=8, passed=8, failed=0, p95_ms=80.0),
+            thresholds=thresholds,
+        )
+        self.assertEqual(double_count_attempt.verdict, "INCONCLUSIVE")
+        self.assertFalse(double_count_attempt.can_advance)
 
         # 반례 2: p50 자체가 느린(> max_p95_ms * 0.25) 전반적 지연 회귀는 즉시 FAIL 롤백
         systemic_slow = evaluate_canary_health(

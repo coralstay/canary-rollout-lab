@@ -35,7 +35,10 @@ from typing import Any, Literal, Protocol
 TAG_STABLE = "stable"
 TAG_CANARY = "canary"
 TAG_PREV_STABLE = "prev-stable"
+TAG_DEV = "dev"
 DIGEST_PATTERN = re.compile(r"@sha256:[0-9a-f]{64}$")
+SAFE_GCP_IDENT = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$")
+SAFE_ENV_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 SAFE_PROBE_METHODS = frozenset({"GET", "HEAD"})
 DEFAULT_STEPS: tuple[int, ...] = (1, 5, 25, 50)
 VerdictCode = Literal["PASS", "FAIL", "INCONCLUSIVE"]
@@ -376,15 +379,17 @@ def _is_isolated_cold_start_tail(
 ) -> bool:
     """스케일-투-제로 소표본·유휴 기준선 구간에서 콜드 스타트 1~2건이 p95만 오염시킨 오탐 여부를 판별한다(S03)."""
     idle_baseline = baseline.requests < thresholds.min_baseline_requests
-    max_cold_start_sample_budget = 100 if idle_baseline else 30
+    max_cold_start_sample_budget = 50 if idle_baseline else 20
+    max_warm_p50_ms = min(500.0, thresholds.max_p95_ms * 0.25)
+    max_warm_synthetic_p95_ms = thresholds.max_p95_ms * 0.5
     return (
         canary.requests < max_cold_start_sample_budget
         and canary.errors_5xx == 0
         and canary.instance_crashes == 0
         and synthetic.total > 0
         and synthetic.failed == 0
-        and synthetic.p95_ms <= thresholds.max_p95_ms
-        and 0.0 < canary.latency_p50_ms <= thresholds.max_p95_ms * 0.25
+        and synthetic.p95_ms <= max_warm_synthetic_p95_ms
+        and 0.0 < canary.latency_p50_ms <= max_warm_p50_ms
     )
 
 
@@ -409,9 +414,28 @@ def evaluate_canary_health(
             f"카나리 인스턴스 크래시/메모리 초과 감지: {canary.instance_crashes}건"
         )
 
-    total_canary_samples = canary.requests + synthetic.total
+    # 동일 합성 프로브가 Cloud Monitoring에 재집계될 때 이중 계상을 막기 위해 max 사용
+    total_canary_samples = max(canary.requests, synthetic.total)
     baseline_has_power = baseline.requests >= thresholds.min_baseline_requests
     canary_has_real_power = canary.requests >= thresholds.min_canary_requests
+
+    # 소표본 실트래픽이라도 명백한 5xx 다건 장애(예: 14/14 100% 5xx)가 합성 프로브 성공에 가려져 통과하지 못하도록 차단
+    if canary.requests > 0 and not canary_has_real_power:
+        err_delta = canary.error_rate - baseline.error_rate
+        if canary.errors_5xx >= 3 and canary.error_rate > thresholds.hard_abort_error_rate:
+            fail_reasons.append(
+                f"카나리 소표본 5xx 긴급 중단: {canary.errors_5xx}/{canary.requests} "
+                f"({canary.error_rate:.2%} > {thresholds.hard_abort_error_rate:.2%})"
+            )
+        elif (
+            canary.errors_5xx >= 2
+            and canary.error_rate > thresholds.max_error_rate
+            and (not baseline_has_power or err_delta > thresholds.max_error_rate_delta)
+        ):
+            fail_reasons.append(
+                f"카나리 소표본 5xx 오류율 초과: {canary.errors_5xx}/{canary.requests} "
+                f"({canary.error_rate:.2%} > {thresholds.max_error_rate:.2%})"
+            )
 
     if canary_has_real_power:
         err_delta = canary.error_rate - baseline.error_rate
@@ -715,6 +739,11 @@ class GcloudRunBackend:
         if session_affinity:
             cmd.append("--session-affinity")
         if env_vars:
+            for k, v in env_vars.items():
+                if not SAFE_ENV_KEY.match(k):
+                    raise ValueError(f"허용되지 않는 환경 변수 키 형식입니다: {k}")
+                if "|" in v or "\n" in v or "\r" in v:
+                    raise ValueError(f"환경 변수 값에 구분자(|) 또는 개행 문자를 포함할 수 없습니다: {k}")
             pairs = "|".join(f"{k}={v}" for k, v in env_vars.items())
             cmd.append(f"--update-env-vars=^|^{pairs}")
         self._run_gcloud(cmd, timeout=300)
@@ -824,6 +853,9 @@ class CloudMonitoringBackend:
         start_utc: datetime,
         end_utc: datetime,
     ) -> RevisionMetrics:
+        for label, value in (("project", project), ("region", region), ("service", service), ("revision", revision)):
+            if not SAFE_GCP_IDENT.match(value):
+                raise ValueError(f"유효하지 않은 GCP 식별자({label}): {value}")
         base_filter = (
             f'resource.type="cloud_run_revision" '
             f'AND resource.labels.location="{region}" '
@@ -1032,6 +1064,10 @@ class RolloutController:
             raise RuntimeError(f"카나리 리비전 태그({TAG_CANARY}) 생성 확인 실패 — stable 100% 유지")
 
         canary_rev = canary_entry.revision
+        if canary_rev == stable_rev:
+            raise RuntimeError(
+                f"카나리 리비전({canary_rev})이 기존 stable 리비전과 동일합니다 — 신규 리비전 생성 여부를 확인하세요."
+            )
         canary_url = canary_entry.url or deployed.url
 
         # 0% 워밍업 및 사전 검수 (S03: 콜드 스타트 지연을 관찰 창에서 분리)
@@ -1345,6 +1381,7 @@ class RolloutController:
             }
 
         # 100% 전면 승격: prev-stable 태그 보존 + stable 태그 원자 교체 + 사후 검증 실패 시 자동 복구 (S14)
+        original_prev_stable = snap.prev_stable_revision()
         self.run.update_traffic(
             project=self.manifest.project_id,
             region=self.manifest.region,
@@ -1360,13 +1397,19 @@ class RolloutController:
                 rounds=tier.warmup_requests,
             )
             if post_probe.failed > 0:
+                restore_tags = {TAG_STABLE: stable_rev}
+                restore_remove = [TAG_CANARY]
+                if original_prev_stable and original_prev_stable != stable_rev:
+                    restore_tags[TAG_PREV_STABLE] = original_prev_stable
+                else:
+                    restore_remove.append(TAG_PREV_STABLE)
                 self.run.update_traffic(
                     project=self.manifest.project_id,
                     region=self.manifest.region,
                     service=tier.service,
                     revisions_percent={stable_rev: 100},
-                    set_tags={TAG_STABLE: stable_rev},
-                    remove_tags=(TAG_CANARY,),
+                    set_tags=restore_tags,
+                    remove_tags=tuple(restore_remove),
                 )
                 return {
                     "action": "advance",
@@ -1395,6 +1438,8 @@ class RolloutController:
         *,
         tier_name: str = "",
         target_revision: str = "",
+        strict_prev_stable: bool = False,
+        abort_canary_only: bool = False,
     ) -> dict[str, Any]:
         """카나리 중단(stable=100) 또는 100% 승격 후 비상 수동 롤백(prev-stable=100)을 10~20초 내 실행한다(S14)."""
         tier = self._find_tier(tier_name)
@@ -1414,12 +1459,35 @@ class RolloutController:
                 "rolled_back": True,
             }
 
-        restore_rev = target_revision or snap.prev_stable_revision()
+        if abort_canary_only:
+            return {
+                "action": "rollback",
+                "mode": "NOOP_NO_ACTIVE_CANARY",
+                "tier": tier.name,
+                "service": tier.service,
+                "restored_revision": current_stable,
+                "rolled_back": False,
+            }
+
+        prev_stable = snap.prev_stable_revision()
+        if strict_prev_stable and target_revision and target_revision != prev_stable:
+            raise RuntimeError(
+                f"비승인 비상 롤백(--strict-prev-stable)은 prev-stable({prev_stable or '없음'})만 허용합니다: "
+                f"요청 대상 '{target_revision}' 차단"
+            )
+        restore_rev = target_revision or prev_stable
         if not restore_rev:
             raise RuntimeError(
                 f"{tier.service}에 활성 카나리도 없고 prev-stable 태그도 없어 자동 대상을 찾지 못했습니다. "
                 "--target-revision으로 직전 정상 리비전을 명시하세요."
             )
+        # dev 또는 canary 프리뷰 태그가 붙은 미승인 리비전을 롤백 경로로 운영 승격하는 우회 차단
+        for forbidden_tag in (TAG_DEV, TAG_CANARY):
+            tagged = snap.tag_entry(forbidden_tag)
+            if tagged is not None and tagged.revision == restore_rev and restore_rev != prev_stable:
+                raise RuntimeError(
+                    f"'{forbidden_tag}' 태그 리비전({restore_rev})은 롤백 대상이 될 수 없습니다 — 승인 게이트 우회 차단"
+                )
         if restore_rev == current_stable:
             return {
                 "action": "rollback",
@@ -1528,6 +1596,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_rb = sub.add_parser("rollback", help="카나리 중단(stable=100) 또는 승격 후 비상 수동 롤백(prev-stable=100)")
     p_rb.add_argument("--tier", default="", help="대상 서비스 tier 이름")
     p_rb.add_argument("--target-revision", default="", help="명시적 복구 대상 리비전 이름")
+    p_rb.add_argument(
+        "--strict-prev-stable",
+        action="store_true",
+        help="비승인 비상 롤백 시 임의 리비전 대신 prev-stable 태그만 허용",
+    )
+    p_rb.add_argument(
+        "--abort-canary-only",
+        action="store_true",
+        help="활성 카나리가 없으면 prev-stable로 다운그레이드하지 않고 안전하게 무동작 종료",
+    )
 
     sub.add_parser("status", help="현재 서비스별 리비전·트래픽·다음 카나리 단계 조회")
     return parser
@@ -1583,6 +1661,8 @@ def main(argv: list[str] | None = None) -> int:
         result = controller.rollback(
             tier_name=args.tier,
             target_revision=args.target_revision,
+            strict_prev_stable=args.strict_prev_stable,
+            abort_canary_only=args.abort_canary_only,
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0

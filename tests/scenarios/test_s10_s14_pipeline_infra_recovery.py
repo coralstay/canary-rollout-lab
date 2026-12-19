@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 운영 사고가 가장 빈번한 중복 배포, 취소 중단, 원장 오염, 태그 변조, 사후 비상 복구 분기를 결정적으로 검증하기 위함이다.
 # [동작] S10~S14 각 실패·중단·공격 입력을 주입해 자동 차단과 복구 트래픽 100% 일치를 단언한다.
@@ -235,6 +235,39 @@ class PipelineInfraAndRecoveryScenarioTests(unittest.TestCase):
         snap_after = run_promoted.describe_service("demo-proj", "asia-northeast3", "media-orchestrator-gateway")
         self.assertEqual(snap_after.primary_revision(), "media-orchestrator-gateway-00001")
         self.assertEqual(snap_after.revision_percent("media-orchestrator-gateway-00001"), 100)
+
+        # 3) 적대적 검증 C-1/C1: dev 태그 리비전 롤백 승격 우회 차단, strict_prev_stable 강제, abort_canary_only 이중 롤백 차단
+        run_with_dev = FakeCloudRunBackend(
+            {
+                "media-orchestrator-gateway": ServiceRecord(
+                    "media-orchestrator-gateway",
+                    "https://gw.run.app",
+                    "media-orchestrator-gateway-00003-dev",
+                    [
+                        TrafficAllocation("media-orchestrator-gateway-00002", 100, tag="stable"),
+                        TrafficAllocation("media-orchestrator-gateway-00001", 0, tag="prev-stable"),
+                        TrafficAllocation("media-orchestrator-gateway-00003-dev", 0, tag="dev"),
+                    ],
+                )
+            }
+        )
+        ctrl_sec = RolloutController(
+            manifest=make_single_service_manifest(),
+            run_backend=run_with_dev,
+            metrics_backend=FakeMetricsBackend({}),
+            probe_runner=FakeProbeRunner(),
+        )
+        with self.assertRaises(RuntimeError):
+            ctrl_sec.rollback(target_revision="media-orchestrator-gateway-00003-dev")
+        with self.assertRaises(RuntimeError):
+            ctrl_sec.rollback(target_revision="media-orchestrator-gateway-00009-arbitrary", strict_prev_stable=True)
+        noop = ctrl_sec.rollback(abort_canary_only=True)
+        self.assertEqual(noop["mode"], "NOOP_NO_ACTIVE_CANARY")
+        self.assertFalse(noop["rolled_back"])
+        self.assertEqual(
+            run_with_dev.describe_service("demo-proj", "asia-northeast3", "media-orchestrator-gateway").primary_revision(),
+            "media-orchestrator-gateway-00002",
+        )
 
 
 if __name__ == "__main__":
