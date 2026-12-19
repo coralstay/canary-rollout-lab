@@ -79,8 +79,25 @@ def _git_ls_tree(commit_sha: str) -> list[str]:
     return [line for line in proc.stdout.splitlines() if line.strip()]
 
 
+def _git_outgoing_paths(local_sha: str, remote_sha: str) -> list[str]:
+    """발신 커밋 전체 히스토리와 최종 트리의 경로를 모두 수집해 커밋-후-삭제 비밀 반출을 차단한다."""
+    paths = set(_git_ls_tree(local_sha))
+    rev_args = [f"{remote_sha}..{local_sha}"] if remote_sha != ZERO_SHA else [local_sha, "--not", "--remotes"]
+    proc = subprocess.run(  # noqa: S603
+        ["git", "log", "--name-only", "--format=", *rev_args],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode == 0:
+        for line in proc.stdout.splitlines():
+            if line.strip():
+                paths.add(line.strip())
+    return sorted(paths)
+
+
 def _run_gitleaks_range(gitleaks_bin: str, local_sha: str, remote_sha: str) -> int:
-    log_opts = f"{remote_sha}..{local_sha}" if remote_sha != ZERO_SHA else f"-n 20 {local_sha}"
+    log_opts = f"{remote_sha}..{local_sha}" if remote_sha != ZERO_SHA else f"{local_sha} --not --remotes"
     cmd = [gitleaks_bin, "git", "--no-banner", "--redact", f"--log-opts={log_opts}"]
     if Path(".gitleaks.toml").is_file():
         cmd.extend(["--config", ".gitleaks.toml"])
@@ -133,7 +150,7 @@ def main(argv: list[str] | None = None, stdin_lines: list[str] | None = None) ->
         if local_sha == ZERO_SHA:
             continue
         try:
-            tracked = _git_ls_tree(local_sha)
+            tracked = _git_outgoing_paths(local_sha, remote_sha)
         except RuntimeError as exc:
             sys.stderr.write(f"[pre-push] BLOCKED: {exc}\n")
             return 1

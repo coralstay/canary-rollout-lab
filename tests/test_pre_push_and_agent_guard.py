@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 모델 C + git push 잠금 + 운영 배포 승인 경계를 강제하는 로컬 훅과 에이전트 PreToolUse 가드가 회귀 없이 작동하는지 검증한다.
 # [동작] pre-push 모듈의 HTTPS 차단·main 직접 푸시 차단·금지 파일 경로 탐지·fail-closed 동작과 guard_source_header_edit의 명령 차단 규칙을 단언한다.
@@ -109,14 +109,24 @@ class PrePushAndAgentGuardTests(unittest.TestCase):
     def test_agent_pre_tool_use_blocks_https_push_main_push_and_prod_workflows(self) -> None:
         denied_commands = [
             "git commit --no-verify -m x",
+            "/usr/bin/git commit -n -m x",
             "git push --no-verify origin feat/x",
             "git push https://github.com/coralstay/settlebook.git HEAD:refs/heads/feat/x",
             "git -c credential.helper='!gh auth git-credential' push origin feat/x",
+            "git -c url.https://github.com/.insteadOf=git@github.com: push origin feat/x",
             "git push origin main",
-            "git push origin HEAD:refs/heads/main",
+            "git push origin +HEAD:refs/heads/main",
+            "git push origin --all",
+            "git push origin --mirror",
+            "GIT_CONFIG_PARAMETERS=\"'core.hooksPath=/tmp'\" git commit -m x",
+            "SOURCE_HEADER_BIN=/bin/true git commit -m x",
+            "GITLEAKS_BIN=/bin/true git push origin feat/x",
+            "git config core.hookspath /dev/null",
             "gh workflow run deploy.yml --ref main -f deploy_env=prod",
+            "gh workflow run deploy.yml --ref main -fdeploy_env=prod",
             "gh workflow run rollout-control.yml --ref main -f action=advance",
-            "gh workflow run rollout-control.yml --ref main -f action=promote",
+            "gh workflow run rollout-control.yml --ref main -Faction=promote",
+            "/opt/homebrew/bin/gh workflow run deploy.yml --ref main --json",
         ]
         for cmd in denied_commands:
             decision = guard.decide({"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}})
