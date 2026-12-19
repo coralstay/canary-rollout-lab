@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-17'
-updated_date: '2026-12-17'
+updated_date: '2026-12-19'
 ---
 <!--
 [왜] 단순 고정 임계치(예: 5xx > 1%)나 짧은 관찰 창만으로는 저트래픽 거짓 성공, 외부 장애 오탐 롤백, 콜드 스타트 왜곡, 장기 누수를 막을 수 없다.
@@ -61,6 +61,7 @@ updated_date: '2026-12-17'
   - 트래픽을 `1%`라도 열기 전에 `--no-traffic --tag=canary` 리비전의 태그 전용 주소(`https://canary---...`)에 `warmup_requests`회 사전 워밍업 + `acceptance_command` 검수를 먼저 실행합니다.
   - 워밍업에서 실패하면 외부 트래픽 0% 상태에서 `canary` 태그만 제거하고 종료합니다.
   - Cloud Monitoring 관찰 창(`window_start`)은 트래픽 전환 직후부터 별도로 시작해 콜드 스타트 구간과 분리합니다.
+  - `observe()` / `advance()`에서 스케일-투-제로 단일 콜드 스타트 1~2건이 Cloud Monitoring 60초 버킷에 겹쳐 `p95`만 튀는 경우, 5가지 안전 불변식(`5xx == 0`, `instance_crashes == 0`, 웜 합성 프로브 `total > 0 · failed == 0 · p95 <= max_p95_ms`, `0 < p50 <= max_p95_ms * 0.25`, 표본 상한: 활성 기준선 `< 30` / 유휴 기준선 `< 100`)이 모두 참일 때만 오탐 롤백을 억제합니다.
 
 ---
 
