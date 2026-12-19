@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 0%->100% 일괄 배포의 장애 반경·저트래픽 오탐·다중 서비스 버전 엇갈림·좀비 카나리·사후 복구 지연을 단일 표준 라이브러리 Python 상태 머신으로 해결하기 위함이다.
 # [동작] deploy/rollout.json 매니페스트와 Cloud Run 리비전 태그(stable·canary·prev-stable)를 단일 정본으로 삼아 start·observe·advance·rollback·status 5개 명령을 실행하고, 동일 시간창 stable 대 canary 지표(Cloud Monitoring v3)와 읽기 전용 합성 프로브를 대조 판정해 이상 시 즉시 stable=100으로 자동 롤백한다.
@@ -240,6 +240,7 @@ class ProbeRunner(Protocol):
         base_url: str,
         probes: tuple[ProbeTarget, ...],
         rounds: int,
+        warmup_rounds: int = 0,
     ) -> ProbeSummary: ...
 
     def run_acceptance_command(
@@ -366,6 +367,24 @@ def compute_next_step(current_percent: int, steps: tuple[int, ...]) -> int:
     return 100
 
 
+def _is_isolated_cold_start_tail(
+    *,
+    canary: RevisionMetrics,
+    synthetic: ProbeSummary,
+    thresholds: AnalysisThresholds,
+) -> bool:
+    """스케일-투-제로 소표본 구간에서 단일 콜드 스타트 1건이 p95만 오염시킨 오탐 여부를 판별한다(S03)."""
+    return (
+        canary.requests < 30
+        and canary.errors_5xx == 0
+        and canary.instance_crashes == 0
+        and synthetic.total > 0
+        and synthetic.failed == 0
+        and synthetic.p95_ms <= thresholds.max_p95_ms
+        and 0.0 < canary.latency_p50_ms <= thresholds.max_p95_ms * 0.25
+    )
+
+
 def evaluate_canary_health(
     *,
     baseline: RevisionMetrics,
@@ -412,21 +431,44 @@ def evaluate_canary_health(
                 f"카나리 5xx 오류율 상한 초과: {canary.error_rate:.2%} > {thresholds.max_error_rate:.2%}"
             )
 
+        isolated_cold_start = _is_isolated_cold_start_tail(
+            canary=canary,
+            synthetic=synthetic,
+            thresholds=thresholds,
+        )
         if baseline_has_power and baseline.latency_p95_ms > 0:
             ratio = canary.latency_p95_ms / baseline.latency_p95_ms
             if ratio > thresholds.max_p95_ratio_vs_baseline and canary.latency_p95_ms >= thresholds.min_regression_p95_ms:
-                fail_reasons.append(
-                    f"베이스라인 대비 p95 지연 악화: canary {canary.latency_p95_ms:.0f}ms vs stable {baseline.latency_p95_ms:.0f}ms "
-                    f"({ratio:.2f}x > {thresholds.max_p95_ratio_vs_baseline:.2f}x)"
-                )
+                if isolated_cold_start:
+                    info_reasons.append(
+                        f"스케일-투-제로 콜드 스타트 꼬리 지연 제외(S03: 표본 {canary.requests}건, "
+                        f"p50 {canary.latency_p50_ms:.0f}ms, 합성 p95 {synthetic.p95_ms:.0f}ms, 5xx 0)"
+                    )
+                else:
+                    fail_reasons.append(
+                        f"베이스라인 대비 p95 지연 악화: canary {canary.latency_p95_ms:.0f}ms vs stable {baseline.latency_p95_ms:.0f}ms "
+                        f"({ratio:.2f}x > {thresholds.max_p95_ratio_vs_baseline:.2f}x)"
+                    )
             elif canary.latency_p95_ms > thresholds.max_p95_ms and baseline.latency_p95_ms <= thresholds.max_p95_ms:
+                if isolated_cold_start:
+                    info_reasons.append(
+                        f"스케일-투-제로 콜드 스타트 꼬리 지연 제외(S03: 표본 {canary.requests}건, "
+                        f"p50 {canary.latency_p50_ms:.0f}ms, 합성 p95 {synthetic.p95_ms:.0f}ms, 5xx 0)"
+                    )
+                else:
+                    fail_reasons.append(
+                        f"카나리 p95 지연 절대 상한 초과: {canary.latency_p95_ms:.0f}ms > {thresholds.max_p95_ms:.0f}ms"
+                    )
+        elif canary.latency_p95_ms > thresholds.max_p95_ms:
+            if isolated_cold_start:
+                info_reasons.append(
+                    f"스케일-투-제로 콜드 스타트 꼬리 지연 제외(S03: 표본 {canary.requests}건, "
+                    f"p50 {canary.latency_p50_ms:.0f}ms, 합성 p95 {synthetic.p95_ms:.0f}ms, 5xx 0)"
+                )
+            else:
                 fail_reasons.append(
                     f"카나리 p95 지연 절대 상한 초과: {canary.latency_p95_ms:.0f}ms > {thresholds.max_p95_ms:.0f}ms"
                 )
-        elif canary.latency_p95_ms > thresholds.max_p95_ms:
-            fail_reasons.append(
-                f"카나리 p95 지연 절대 상한 초과: {canary.latency_p95_ms:.0f}ms > {thresholds.max_p95_ms:.0f}ms"
-            )
 
     if synthetic.total > 0 and synthetic.p95_ms > thresholds.max_p95_ms:
         fail_reasons.append(
@@ -494,6 +536,7 @@ class DefaultProbeRunner:
         base_url: str,
         probes: tuple[ProbeTarget, ...],
         rounds: int,
+        warmup_rounds: int = 0,
     ) -> ProbeSummary:
         if not probes or rounds <= 0 or not base_url:
             return ProbeSummary(total=0, passed=0, failed=0, p95_ms=0.0)
@@ -502,6 +545,18 @@ class DefaultProbeRunner:
         passed = 0
         total = 0
         base = base_url.rstrip("/")
+        for _ in range(max(0, warmup_rounds)):
+            for probe in probes:
+                probe.validate()
+                url = f"{base}{probe.path}"
+                if not url.startswith(("https://", "http://")):
+                    continue
+                req = urllib.request.Request(url, method=probe.method.upper(), headers=probe.headers)  # noqa: S310
+                try:
+                    with urllib.request.urlopen(req, timeout=probe.timeout_seconds):  # noqa: S310
+                        pass
+                except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
+                    pass
         for _ in range(rounds):
             for probe in probes:
                 probe.validate()
@@ -684,11 +739,15 @@ class GcloudRunBackend:
             f"--to-revisions={rev_spec}",
             "--quiet",
         ]
+        effective_remove: tuple[str, ...] = ()
+        if remove_tags:
+            snap = self.describe_service(project, region, service)
+            effective_remove = tuple(tag for tag in remove_tags if snap.tag_entry(tag) is not None)
+        if effective_remove:
+            cmd.append(f"--remove-tags={','.join(effective_remove)}")
         if set_tags:
             tag_spec = ",".join(f"{tag}={rev}" for tag, rev in set_tags.items())
-            cmd.append(f"--set-tags={tag_spec}")
-        if remove_tags:
-            cmd.append(f"--remove-tags={','.join(remove_tags)}")
+            cmd.append(f"--update-tags={tag_spec}")
         self._run_gcloud(cmd)
         return self.describe_service(project, region, service)
 
@@ -896,6 +955,7 @@ class RolloutController:
                 base_url=canary_url,
                 probes=tier.probes,
                 rounds=tier.synthetic_probe_rounds,
+                warmup_rounds=1 if (canary_url and tier.warmup_requests > 0) else 0,
             )
             now = self.clock()
             query_end = now if now > window_start else window_start + timedelta(seconds=60)
@@ -1130,6 +1190,7 @@ class RolloutController:
                 base_url=canary_url,
                 probes=tier.probes,
                 rounds=tier.synthetic_probe_rounds,
+                warmup_rounds=1 if (canary_url and tier.warmup_requests > 0) else 0,
             )
             baseline_metrics = self.metrics.query_revision_metrics(
                 project=self.manifest.project_id,
@@ -1155,11 +1216,12 @@ class RolloutController:
             )
             rolled_back = False
             status = f"OBSERVED_{verdict.verdict}"
-            if verdict.should_rollback and auto_rollback:
-                self._abort_to_stable(tier.service, stable_rev)
-                rolled_back = True
-                status = "AUTO_ROLLED_BACK"
+            if verdict.should_rollback:
                 any_failed = True
+                if auto_rollback:
+                    self._abort_to_stable(tier.service, stable_rev)
+                    rolled_back = True
+                    status = "AUTO_ROLLED_BACK"
 
             results.append(
                 {

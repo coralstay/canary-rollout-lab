@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 통계적 오탐/미탐, 콜드 스타트 지연 왜곡, 장기 누수 감시 누락을 결정적 시뮬레이션으로 검증하기 위함이다.
 # [동작] S01~S04 각각에 대해 정상·장애·외부 동반 장애·표본 부족·장기 누수 시나리오를 실행하고 판정과 트래픽 전이를 단언한다.
@@ -18,9 +18,11 @@ import unittest
 
 from engine.canary_rollout import (
     AnalysisThresholds,
+    GcloudRunBackend,
     ProbeSummary,
     RevisionMetrics,
     RolloutController,
+    ServiceSnapshot,
     TrafficAllocation,
     evaluate_canary_health,
     parse_steps,
@@ -228,12 +230,131 @@ class StatisticalAndSoakScenarioTests(unittest.TestCase):
             metrics_backend=leaking_metrics,
             probe_runner=FakeProbeRunner(),
         )
+        # 3-1) auto_rollback=False 관찰에서도 FAIL이면 passed=False를 정확히 반환해야 한다.
+        obs_dry = wd_ctrl.observe(auto_rollback=False)
+        self.assertFalse(obs_dry["passed"])
+        self.assertEqual(obs_dry["results"][0]["status"], "OBSERVED_FAIL")
+        self.assertFalse(obs_dry["results"][0]["rolled_back"])
+
+        # 3-2) auto_rollback=True 관찰 시 즉시 stable=100 자동 롤백
         obs = wd_ctrl.observe(auto_rollback=True)
         self.assertFalse(obs["passed"])
         self.assertEqual(obs["results"][0]["status"], "AUTO_ROLLED_BACK")
         snap = leaking_run.describe_service("demo-proj", "asia-northeast3", "media-orchestrator-gateway")
         self.assertEqual(snap.canary_percent(), 0)
         self.assertEqual(snap.revision_percent("media-orchestrator-gateway-00001"), 100)
+
+    def test_s03_scale_to_zero_isolated_cold_start_tail_suppressed_while_real_slowdown_fails(self) -> None:
+        """S03 확장: 스케일-투-제로 소표본 단일 콜드 스타트 p95는 오탐 롤백을 억제하고, 실제 지연·오류는 즉시 롤백한다."""
+        thresholds = AnalysisThresholds(min_canary_requests=15, max_p95_ms=4000.0)
+        # 실측 재현: 표본 15건, 5xx 0, 크래시 0, p50 17.7ms, 합성 15/15 p95 142ms, 단일 콜드 스타트 p95 27809ms
+        cold_start_only = evaluate_canary_health(
+            baseline=RevisionMetrics("web-00002", requests=0, errors_5xx=0, latency_p50_ms=0.0, latency_p95_ms=0.0),
+            canary=RevisionMetrics("web-00006", requests=15, errors_5xx=0, latency_p50_ms=17.72, latency_p95_ms=27809.49),
+            synthetic=ProbeSummary(total=15, passed=15, failed=0, p95_ms=142.45),
+            thresholds=thresholds,
+        )
+        self.assertEqual(cold_start_only.verdict, "PASS")
+        self.assertFalse(cold_start_only.should_rollback)
+        self.assertTrue(cold_start_only.can_advance)
+        self.assertTrue(any("콜드 스타트" in reason for reason in cold_start_only.reasons))
+
+        # 반례 1: 표본이 충분한(>=30건) 구간에서의 p95 초과는 즉시 FAIL 롤백
+        large_sample_slow = evaluate_canary_health(
+            baseline=RevisionMetrics("web-00002", requests=0, errors_5xx=0, latency_p50_ms=0.0, latency_p95_ms=0.0),
+            canary=RevisionMetrics("web-00006", requests=30, errors_5xx=0, latency_p50_ms=20.0, latency_p95_ms=5000.0),
+            synthetic=ProbeSummary(total=15, passed=15, failed=0, p95_ms=140.0),
+            thresholds=thresholds,
+        )
+        self.assertEqual(large_sample_slow.verdict, "FAIL")
+        self.assertTrue(large_sample_slow.should_rollback)
+
+        # 반례 2: p50 자체가 느린(> max_p95_ms * 0.25) 전반적 지연 회귀는 즉시 FAIL 롤백
+        systemic_slow = evaluate_canary_health(
+            baseline=RevisionMetrics("web-00002", requests=0, errors_5xx=0, latency_p50_ms=0.0, latency_p95_ms=0.0),
+            canary=RevisionMetrics("web-00006", requests=15, errors_5xx=0, latency_p50_ms=1500.0, latency_p95_ms=5000.0),
+            synthetic=ProbeSummary(total=15, passed=15, failed=0, p95_ms=140.0),
+            thresholds=thresholds,
+        )
+        self.assertEqual(systemic_slow.verdict, "FAIL")
+        self.assertTrue(systemic_slow.should_rollback)
+
+        # 반례 3: 웜 합성 프로브 자체가 느린 경우 즉시 FAIL 롤백
+        slow_synthetic = evaluate_canary_health(
+            baseline=RevisionMetrics("web-00002", requests=0, errors_5xx=0, latency_p50_ms=0.0, latency_p95_ms=0.0),
+            canary=RevisionMetrics("web-00006", requests=15, errors_5xx=0, latency_p50_ms=18.0, latency_p95_ms=5000.0),
+            synthetic=ProbeSummary(total=15, passed=15, failed=0, p95_ms=4500.0),
+            thresholds=thresholds,
+        )
+        self.assertEqual(slow_synthetic.verdict, "FAIL")
+        self.assertTrue(slow_synthetic.should_rollback)
+
+        # 반례 4: 합성 프로브 근거가 0건(내부 서비스 등)이면 콜드 스타트 예외 미적용 -> FAIL 롤백
+        no_synthetic = evaluate_canary_health(
+            baseline=RevisionMetrics("web-00002", requests=0, errors_5xx=0, latency_p50_ms=0.0, latency_p95_ms=0.0),
+            canary=RevisionMetrics("web-00006", requests=15, errors_5xx=0, latency_p50_ms=18.0, latency_p95_ms=5000.0),
+            synthetic=ProbeSummary(total=0, passed=0, failed=0, p95_ms=0.0),
+            thresholds=thresholds,
+        )
+        self.assertEqual(no_synthetic.verdict, "FAIL")
+        self.assertTrue(no_synthetic.should_rollback)
+
+    def test_gcloud_update_traffic_uses_update_tags_with_remove_tags_and_skips_missing_tags(self) -> None:
+        """GcloudRunBackend.update_traffic는 --set-tags 대신 --update-tags를 쓰고 존재 태그만 --remove-tags로 제거한다."""
+        recorded_cmds: list[list[str]] = []
+
+        class RecordingGcloudBackend(GcloudRunBackend):
+            def __init__(self, current_tags: tuple[str, ...]) -> None:
+                self._current_tags = current_tags
+
+            def describe_service(self, project: str, region: str, service: str) -> ServiceSnapshot:
+                allocs = tuple(
+                    TrafficAllocation(revision="svc-00001", percent=100 if idx == 0 else 0, tag=tag)
+                    for idx, tag in enumerate(self._current_tags)
+                )
+                return ServiceSnapshot(
+                    service=service,
+                    region=region,
+                    url="https://svc.run.app",
+                    latest_ready_revision="svc-00002",
+                    traffic=allocs,
+                )
+
+            def _run_gcloud(self, args: list[str], *, timeout: int = 120) -> str:
+                recorded_cmds.append(list(args))
+                return "{}"
+
+        # 1) canary 태그 존재 시: --remove-tags=canary와 --update-tags가 공존(--set-tags 절대 금지)
+        with_canary = RecordingGcloudBackend(current_tags=("stable", "canary"))
+        with_canary.update_traffic(
+            project="demo-proj",
+            region="asia-northeast3",
+            service="settlebook-web",
+            revisions_percent={"svc-00002": 100},
+            set_tags={"stable": "svc-00002", "prev-stable": "svc-00001"},
+            remove_tags=("canary",),
+        )
+        self.assertEqual(len(recorded_cmds), 1)
+        cmd_promote = recorded_cmds[0]
+        self.assertIn("--remove-tags=canary", cmd_promote)
+        self.assertIn("--update-tags=stable=svc-00002,prev-stable=svc-00001", cmd_promote)
+        self.assertFalse(any(arg.startswith("--set-tags=") for arg in cmd_promote))
+
+        # 2) 이미 100% 승격 후 canary 태그가 없을 때(비상 롤백): 없는 canary 태그의 --remove-tags 생략
+        without_canary = RecordingGcloudBackend(current_tags=("stable", "prev-stable"))
+        without_canary.update_traffic(
+            project="demo-proj",
+            region="asia-northeast3",
+            service="settlebook-web",
+            revisions_percent={"svc-00001": 100},
+            set_tags={"stable": "svc-00001", "prev-stable": "svc-00002"},
+            remove_tags=("canary",),
+        )
+        self.assertEqual(len(recorded_cmds), 2)
+        cmd_emergency = recorded_cmds[1]
+        self.assertFalse(any(arg.startswith("--remove-tags=") for arg in cmd_emergency))
+        self.assertIn("--update-tags=stable=svc-00001,prev-stable=svc-00002", cmd_emergency)
+        self.assertFalse(any(arg.startswith("--set-tags=") for arg in cmd_emergency))
 
 
 if __name__ == "__main__":

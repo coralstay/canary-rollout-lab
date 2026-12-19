@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 실제 Google Cloud API 호출이나 대기 시간(sleep) 없이도 14대 배포·장애 시나리오를 밀리초 단위로 결정적 재현하기 위함이다.
 # [동작] FakeCloudRunBackend, FakeMetricsBackend, FakeProbeRunner가 트래픽 전이 이력, 태그 상태, 리비전별 지표, 프로브 결과를 메모리에서 추적한다.
@@ -198,6 +198,7 @@ class FakeProbeRunner:
         base_url: str,
         probes: tuple[ProbeTarget, ...],
         rounds: int,
+        warmup_rounds: int = 0,
     ) -> ProbeSummary:
         idx = len(self.calls)
         self.calls.append((base_url, rounds))
