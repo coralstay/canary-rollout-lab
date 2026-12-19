@@ -70,4 +70,4 @@ jobs:
           python3 -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Enforce offline docsync v1 documentation consistency
-        uses: coralstay/docsync/actions/check@98c233d00df4c616838481c74a312551802ee1dc # v1.0.1
+        uses: coralstay/docsync/actions/check@4988408391cbbab2b49b7a5d0297f81b1262a35f # v1.0.2
