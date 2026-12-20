@@ -4,5 +4,29 @@
   "overall_status": "PASS",
   "repository": "coralstay/canary-rollout-lab",
   "schema_version": 1,
-  "snapshots": []
+  "snapshots": [
+    {
+      "id": "gitleaks",
+      "kind": "security_findings.v1",
+      "metrics": {
+        "findings": 0
+      },
+      "status": "PASS",
+      "title": "비밀 키 유출 감사 (gitleaks)"
+    },
+    {
+      "id": "unittest_suite",
+      "kind": "test_suite.v1",
+      "metrics": {
+        "errors": 0,
+        "failures": 0,
+        "passed": 23,
+        "skipped": 0,
+        "suites": 5,
+        "tests": 23
+      },
+      "status": "PASS",
+      "title": "S01~S14 카나리 배포 시나리오·훅·계약 단위 테스트 (unittest)"
+    }
+  ]
 }

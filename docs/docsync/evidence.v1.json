@@ -1,6 +1,21 @@
 {
-  "entries": [],
-  "facts_sha256": "ec73ed12384ddedc363c5a23283aa2100fa967a4d12a4fe6c525aa67ef37ebe1",
+  "entries": [
+    {
+      "id": "gitleaks",
+      "parser": "gitleaks_json",
+      "raw_path": "docs/docsync/raw/gitleaks.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "source": "collected"
+    },
+    {
+      "id": "unittest_suite",
+      "parser": "junit_file",
+      "raw_path": "docs/docsync/raw/unittest.junit.xml",
+      "sha256": "ddd7368512a39a1ed9943070f5b1d2a0953580ec49962b8e964ab401e4c14260",
+      "source": "collected"
+    }
+  ],
+  "facts_sha256": "b50db96b2f4d856c7381d7d952375bbf4e302156afd440a926c484c10b664cca",
   "repository": "coralstay/canary-rollout-lab",
   "schema_version": 1
 }
