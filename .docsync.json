@@ -31,5 +31,19 @@
   "facts_output": "docs/docsync/facts.v1.json",
   "evidence_output": "docs/docsync/evidence.v1.json",
   "verification_doc": "docs/docsync/VERIFICATION.md",
-  "legacy_dir": "docs/.legacy"
+  "legacy_dir": "docs/.legacy",
+  "raw_collectors": [
+    {
+      "id": "unittest_suite",
+      "parser": "junit_file",
+      "raw_path": "docs/docsync/raw/unittest.junit.xml",
+      "title": "S01~S14 카나리 배포 시나리오·훅·계약 단위 테스트 (unittest)"
+    },
+    {
+      "id": "gitleaks",
+      "parser": "gitleaks_json",
+      "raw_path": "docs/docsync/raw/gitleaks.json",
+      "title": "비밀 키 유출 감사 (gitleaks)"
+    }
+  ]
 }

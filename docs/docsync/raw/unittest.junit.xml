@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="scenarios.test_s01_s04_statistical_and_soak.StatisticalAndSoakScenarioTests" tests="6" failures="0" errors="0" skipped="0">
+    <testcase classname="scenarios.test_s01_s04_statistical_and_soak.StatisticalAndSoakScenarioTests" name="test_gcloud_update_traffic_uses_update_tags_with_remove_tags_and_skips_missing_tags" />
+    <testcase classname="scenarios.test_s01_s04_statistical_and_soak.StatisticalAndSoakScenarioTests" name="test_s01_low_traffic_inconclusive_blocks_blind_advance_without_false_rollback" />
+    <testcase classname="scenarios.test_s01_s04_statistical_and_soak.StatisticalAndSoakScenarioTests" name="test_s02_baseline_vs_canary_suppresses_external_outage_and_catches_relative_regression" />
+    <testcase classname="scenarios.test_s01_s04_statistical_and_soak.StatisticalAndSoakScenarioTests" name="test_s03_scale_to_zero_isolated_cold_start_tail_suppressed_while_real_slowdown_fails" />
+    <testcase classname="scenarios.test_s01_s04_statistical_and_soak.StatisticalAndSoakScenarioTests" name="test_s03_warmup_pre_traffic_aborts_at_zero_percent_without_touching_stable" />
+    <testcase classname="scenarios.test_s01_s04_statistical_and_soak.StatisticalAndSoakScenarioTests" name="test_s04_arbitrary_ramp_1_5_25_50_100_and_watchdog_auto_rollback_on_delayed_leak" />
+  </testsuite>
+  <testsuite name="scenarios.test_s05_s09_state_data_and_tiers.StateDataAndTiersScenarioTests" tests="4" failures="0" errors="0" skipped="0">
+    <testcase classname="scenarios.test_s05_s09_state_data_and_tiers.StateDataAndTiersScenarioTests" name="test_s05_destructive_ddl_blocked_and_safe_expand_allowed" />
+    <testcase classname="scenarios.test_s05_s09_state_data_and_tiers.StateDataAndTiersScenarioTests" name="test_s06_flyway_ignore_future_migration_enforced" />
+    <testcase classname="scenarios.test_s05_s09_state_data_and_tiers.StateDataAndTiersScenarioTests" name="test_s07_multi_tier_sequential_rollout_blocks_web_while_api_canary_is_active" />
+    <testcase classname="scenarios.test_s05_s09_state_data_and_tiers.StateDataAndTiersScenarioTests" name="test_s08_s09_session_affinity_enabled_during_canary_deploy" />
+  </testsuite>
+  <testsuite name="scenarios.test_s10_s14_pipeline_infra_recovery.PipelineInfraAndRecoveryScenarioTests" tests="5" failures="0" errors="0" skipped="0">
+    <testcase classname="scenarios.test_s10_s14_pipeline_infra_recovery.PipelineInfraAndRecoveryScenarioTests" name="test_s10_duplicate_canary_start_blocked_to_protect_stable_anchor" />
+    <testcase classname="scenarios.test_s10_s14_pipeline_infra_recovery.PipelineInfraAndRecoveryScenarioTests" name="test_s11_cancelled_mid_soak_auto_restores_stable_and_stale_watchdog_rolls_back" />
+    <testcase classname="scenarios.test_s10_s14_pipeline_infra_recovery.PipelineInfraAndRecoveryScenarioTests" name="test_s12_terraform_ignore_changes_traffic_guard_blocks_unprotected_cloudrun" />
+    <testcase classname="scenarios.test_s10_s14_pipeline_infra_recovery.PipelineInfraAndRecoveryScenarioTests" name="test_s13_non_readonly_probe_rejected_to_prevent_ledger_pollution" />
+    <testcase classname="scenarios.test_s10_s14_pipeline_infra_recovery.PipelineInfraAndRecoveryScenarioTests" name="test_s14_immutable_digest_enforced_and_emergency_post_promote_rollback_restores_prev_stable" />
+  </testsuite>
+  <testsuite name="test_pre_push_and_agent_guard.PrePushAndAgentGuardTests" tests="3" failures="0" errors="0" skipped="0">
+    <testcase classname="test_pre_push_and_agent_guard.PrePushAndAgentGuardTests" name="test_agent_pre_tool_use_blocks_https_push_main_push_and_prod_workflows" />
+    <testcase classname="test_pre_push_and_agent_guard.PrePushAndAgentGuardTests" name="test_pre_push_blocks_https_main_and_forbidden_paths" />
+    <testcase classname="test_pre_push_and_agent_guard.PrePushAndAgentGuardTests" name="test_pre_push_hook_executable_and_fails_closed_without_gitleaks" />
+  </testsuite>
+  <testsuite name="test_workflow_and_refs_contract.WorkflowAndRefsContractTests" tests="5" failures="0" errors="0" skipped="0">
+    <testcase classname="test_workflow_and_refs_contract.WorkflowAndRefsContractTests" name="test_all_external_github_actions_pinned_to_40_char_sha" />
+    <testcase classname="test_workflow_and_refs_contract.WorkflowAndRefsContractTests" name="test_branch_protection_evaluator_detects_weakening" />
+    <testcase classname="test_workflow_and_refs_contract.WorkflowAndRefsContractTests" name="test_ci_workflow_enforces_gitleaks_actionlint_ruff_mypy_and_tests" />
+    <testcase classname="test_workflow_and_refs_contract.WorkflowAndRefsContractTests" name="test_cli_build_parser_and_help_render_cleanly_on_python_314" />
+    <testcase classname="test_workflow_and_refs_contract.WorkflowAndRefsContractTests" name="test_references_manifest_covers_all_14_scenarios" />
+  </testsuite>
+</testsuites>

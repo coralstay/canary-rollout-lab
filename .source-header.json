@@ -16,6 +16,7 @@
     "**/*.bak/**",
     "docs/docsync/facts.v1.json",
     "docs/docsync/evidence.v1.json",
+    "docs/docsync/raw/**",
     "docs/.legacy/**",
     "**/.legacy/**",
     "**/*.legacy"
