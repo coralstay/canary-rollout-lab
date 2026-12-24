@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "repo": "canary-rollout-lab",
+  "license": "AGPL-3.0-only",
+  "created_date": "2026-12-24",
+  "updated_date": "2026-12-24",
+  "overview_title": "canary-rollout-lab 기술 스택 · 공식 문서 · 표준·오픈소스 추적 허브",
+  "overview_description": "canary-rollout-lab의 순수 Python 카나리 롤아웃 엔진, 파괴적 SQL 차단기, OpenFeature 2계층 설계, 14대 시나리오 시뮬레이션 및 CI 정적 게이트 전 기술 스택 추적 지도",
+  "related_docs": [
+    {
+      "label": "14대 배포 시나리오 마스터 (docs/scenarios/README.md)",
+      "path": "../scenarios/README.md"
+    },
+    {
+      "label": "2계층 OpenFeature 객체지향 아키텍처",
+      "path": "../OPENFEATURE_OOP_ARCHITECTURE.md"
+    },
+    {
+      "label": "에이전틱 푸시·CI/CD 거버넌스",
+      "path": "../AGENTIC_PUSH_CI_CD_GOVERNANCE.md"
+    },
+    {
+      "label": "표준 검증 리포트 (VERIFICATION.md)",
+      "path": "../docsync/VERIFICATION.md"
+    }
+  ],
+  "domains": [
+    {
+      "id": "01-rollout-engine-and-standards",
+      "filename": "01-rollout-engine-and-standards.md",
+      "title": "01. 카나리 롤아웃 엔진 · SQL 가드 · OpenFeature · 시나리오 시뮬레이션",
+      "summary": "외부 패키지 0개 Python 3 카나리 제어·SQL 차단 엔진, Google Cloud Run v2 점진적 배포 모델, CNCF OpenFeature 2계층 분리, unittest S01~S14 시뮬레이션"
+    },
+    {
+      "id": "02-ci-static-gates-and-governance",
+      "filename": "02-ci-static-gates-and-governance.md",
+      "title": "02. 지속적 통합(CI) · 정적 타입·보안 게이트 · 문서 일관성",
+      "summary": "GitHub Actions·uv, Ruff·mypy --strict, Gitleaks·actionlint, docsync v2.1·source-header 엄격 검증 계층"
+    }
+  ],
+  "technologies": [
+    {
+      "id": "python-stdlib-canary-engine",
+      "domain": "01-rollout-engine-and-standards",
+      "name": "Python 3 Standard Library (Canary Engine & SQL Guard)",
+      "version": "Python 3.12 (외부 런타임 의존성 0개)",
+      "category": "점진적 배포 제어 · 정적 SQL 차단",
+      "role": "최소 표본·오류율 차분·p95 배수·콜드 스타트 필터 기반 카나리 승격/롤백과 파괴적 SQL 마이그레이션 정적 차단 구현",
+      "official_doc_root": "https://docs.python.org/3/library/index.html",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/python/cpython",
+      "oss_ref": "v3.12.8",
+      "used_in": [
+        {
+          "path": "engine/canary_rollout.py",
+          "note": "1→5→25→50→100% 카나리 판정·자동 롤백 순수 Python 엔진"
+        },
+        {
+          "path": "engine/sql_migration_guard.py",
+          "note": "S05/S06 파괴적 DDL(DROP/ALTER) 정적 차단기"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "Python Standard Library",
+          "url": "https://docs.python.org/3/library/index.html",
+          "principle": "CI 러너에서 추가 의존성 없이 즉시 실행 가능한 결정론적 제어 엔진"
+        }
+      ],
+      "oss_traces": [
+        {
+          "label": "python/cpython v3.12.8 태그",
+          "url": "https://github.com/python/cpython/releases/tag/v3.12.8",
+          "note": "CI 실행 기준 Python 3.12 런타임"
+        }
+      ]
+    },
+    {
+      "id": "cloud-run-progressive-delivery",
+      "domain": "01-rollout-engine-and-standards",
+      "name": "Google Cloud Run v2 Progressive Delivery",
+      "version": "Cloud Run v2 Traffic Split (1→5→25→50→100%)",
+      "category": "서버리스 트래픽 분할 타깃",
+      "role": "무트래픽 사전 검수(0%), 점진적 카나리 분할, 30분 감시 자동 롤백 및 10초 수동 비상 롤백 대상 플랫폼",
+      "official_doc_root": "https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration",
+      "source_kind": "standard",
+      "used_in": [
+        {
+          "path": "engine/canary_rollout.py",
+          "note": "Cloud Run 리비전 트래픽 분할 상태 전이 모델"
+        },
+        {
+          "path": "docs/scenarios/README.md",
+          "note": "S01~S14 Cloud Run 배포·장애 시나리오 마스터 색인"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "Cloud Run Traffic Migration & Rollbacks",
+          "url": "https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration",
+          "principle": "리비전별 백분율 트래픽 분할과 즉시 이전 리비전 복구"
+        }
+      ],
+      "oss_traces": []
+    },
+    {
+      "id": "cncf-openfeature",
+      "domain": "01-rollout-engine-and-standards",
+      "name": "CNCF OpenFeature Specification",
+      "version": "OpenFeature 2-Layer Architecture",
+      "category": "피처 플래그 표준",
+      "role": "인프라 리비전 카나리와 애플리케이션 기능 개방을 분리하는 벤더 중립 피처 플래그 계층 설계 정본",
+      "official_doc_root": "https://openfeature.dev/specification/",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/open-feature/spec",
+      "oss_ref": "v0.8.0",
+      "used_in": [
+        {
+          "path": "docs/OPENFEATURE_OOP_ARCHITECTURE.md",
+          "note": "인프라 카나리 + 애플리케이션 OpenFeature 2계층 아키텍처 정본"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "OpenFeature Evaluation API Specification",
+          "url": "https://openfeature.dev/specification/",
+          "principle": "평가 컨텍스트·프로바이더·생명주기 훅 분리로 배포와 기능 릴리스 디커플링"
+        }
+      ],
+      "oss_traces": [
+        {
+          "label": "open-feature/spec v0.8.0 태그",
+          "url": "https://github.com/open-feature/spec/releases/tag/v0.8.0",
+          "note": "CNCF OpenFeature 표준 규격 릴리스"
+        }
+      ]
+    },
+    {
+      "id": "python-unittest-scenarios",
+      "domain": "01-rollout-engine-and-standards",
+      "name": "Python unittest (S01~S14 Scenario Simulations)",
+      "version": "14 Scenarios · 23/23 Deterministic Tests",
+      "category": "시나리오 결정론 시뮬레이션",
+      "role": "표본 부족·콜드 스타트·파괴적 SQL·중복 배포·장애 복구 14대 시나리오를 가상 메트릭 어댑터로 1:1 검증",
+      "official_doc_root": "https://docs.python.org/3/library/unittest.html",
+      "source_kind": "standard",
+      "used_in": [
+        {
+          "path": "tests/scenarios/test_s01_s04_statistical_and_soak.py",
+          "note": "S01~S04 표본·대조·콜드 스타트·침지 시나리오 테스트"
+        },
+        {
+          "path": "tests/scenarios/test_s05_s09_state_data_and_tiers.py",
+          "note": "S05~S09 파괴적 DDL·상태·다중 계층 시나리오 테스트"
+        },
+        {
+          "path": "tests/scenarios/test_s10_s14_pipeline_infra_recovery.py",
+          "note": "S10~S14 중복 배포·인프라·비상 복구 시나리오 테스트"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "unittest Framework",
+          "url": "https://docs.python.org/3/library/unittest.html",
+          "principle": "포트/어댑터 대역(fakes.py)으로 시간·지표 시나리오를 결정론적 검증"
+        }
+      ],
+      "oss_traces": []
+    },
+    {
+      "id": "github-actions-uv",
+      "domain": "02-ci-static-gates-and-governance",
+      "name": "GitHub Actions & uv (Astral)",
+      "version": "ubuntu-24.04 · setup-uv 0.12.9 (SHA pinned)",
+      "category": "지속적 통합 · 도구 실행기",
+      "role": "SHA 고정 uv 환경에서 정적 린트·엄격 타입 검사·14대 시나리오 테스트를 자동 실행",
+      "official_doc_root": "https://docs.astral.sh/uv/",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/astral-sh/uv",
+      "oss_ref": "0.12.9",
+      "workflow_actions": [
+        "actions/checkout",
+        "astral-sh/setup-uv"
+      ],
+      "used_in": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "note": "uvx ruff·mypy strict·unittest·docsync 통합 CI 워크플로"
+        },
+        {
+          "path": "Makefile",
+          "note": "로컬 test·lint·branch-protection-check 진입점"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "uvx Ephemeral Tool Execution",
+          "url": "https://docs.astral.sh/uv/guides/tools/",
+          "principle": "버전 고정 정적 분석기(ruff·mypy)를 격리 환경에서 재현 실행"
+        }
+      ],
+      "oss_traces": [
+        {
+          "label": "astral-sh/setup-uv 고정 커밋 37802adc94f3",
+          "url": "https://github.com/astral-sh/setup-uv/tree/37802adc94f370d6bfd71619e3f0bf239e1f3b78",
+          "note": "CI 워크플로에 고정된 setup-uv 커밋"
+        }
+      ]
+    },
+    {
+      "id": "ruff-mypy-strict",
+      "domain": "02-ci-static-gates-and-governance",
+      "name": "Ruff (Bandit S 포함) & mypy --strict",
+      "version": "ruff 0.14.10 · mypy 2.5.0 --strict",
+      "category": "정적 보안 린트 · 엄격 타입 검사",
+      "role": "engine·scripts·tests 전 영역에 Ruff 보안 규칙(S)과 mypy --strict 무결성 게이트 강제",
+      "official_doc_root": "https://mypy.readthedocs.io/en/stable/command_line.html",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/astral-sh/ruff",
+      "oss_ref": "0.14.10",
+      "used_in": [
+        {
+          "path": "ruff.toml",
+          "note": "py311·E/F/W/I/UP/B/S/SIM 정적 린트 규칙 설정"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "note": "uvx ruff==0.14.10 및 uvx mypy==2.5.0 --strict CI 게이트"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "mypy Strict Mode",
+          "url": "https://mypy.readthedocs.io/en/stable/command_line.html#cmdoption-mypy-strict",
+          "principle": "미선언 타입·암묵적 Any·불완전 함수 시그니처를 빌드 단계에서 차단"
+        }
+      ],
+      "oss_traces": [
+        {
+          "label": "astral-sh/ruff 0.14.10 태그",
+          "url": "https://github.com/astral-sh/ruff/releases/tag/0.14.10",
+          "note": "CI 고정 Ruff 버전"
+        }
+      ]
+    },
+    {
+      "id": "gitleaks-actionlint",
+      "domain": "02-ci-static-gates-and-governance",
+      "name": "Gitleaks & actionlint",
+      "version": "gitleaks v3.0.0 · actionlint v1.7.12",
+      "category": "비밀 유출 차단 · 워크플로 린트",
+      "role": "전체 커밋 이력 비밀 유출 검사와 GitHub Actions 워크플로 구문·권한 검증을 CI 선행 게이트로 강제",
+      "official_doc_root": "https://github.com/rhysd/actionlint/blob/main/docs/usage.md",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/gitleaks/gitleaks",
+      "oss_ref": "v8.30.1",
+      "workflow_actions": [
+        "gitleaks/gitleaks-action"
+      ],
+      "used_in": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "note": "Gitleaks 전체 이력 스캔 및 SHA-256 검증 actionlint 실행"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "Gitleaks & actionlint Security Gates",
+          "url": "https://github.com/gitleaks/gitleaks",
+          "principle": "자격 증명 유출과 워크플로 스크립트 주입 결함 사전 차단"
+        }
+      ],
+      "oss_traces": [
+        {
+          "label": "rhysd/actionlint v1.7.12 릴리스 태그",
+          "url": "https://github.com/rhysd/actionlint/releases/tag/v1.7.12",
+          "note": "CI에서 SHA-256 검증 후 실행하는 actionlint 기준"
+        }
+      ]
+    },
+    {
+      "id": "docsync-source-header",
+      "domain": "02-ci-static-gates-and-governance",
+      "name": "docsync v2.1 & source-header",
+      "version": "docsync v2.1.0 · source-header e3b8c121",
+      "category": "문서 일관성 · 4절 주석 정적 게이트",
+      "role": "verification_lab 문서 매트릭스·원시 테스트/보안 재파싱 및 전 파일 YAML 4절 주석 강제",
+      "official_doc_root": "https://github.com/coralstay/docsync",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/coralstay/source-header",
+      "oss_ref": "e3b8c121f6a47f93b2f4fe8f9902bd37998b4c17",
+      "workflow_actions": [
+        "coralstay/docsync/actions/check"
+      ],
+      "used_in": [
+        {
+          "path": ".docsync.json",
+          "note": "verification_lab 매니페스트 및 원시 JUnit/Gitleaks 수집기"
+        },
+        {
+          "path": ".source-header.json",
+          "note": "YAML 머리말 및 4절 주석([왜][동작][확인][한계]) 검사 설정"
+        },
+        {
+          "path": "scripts/guard_source_header_edit.py",
+          "note": "헤더 회귀 차단 가드 스크립트"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "docsync & source-header Governance",
+          "url": "https://github.com/coralstay/docsync",
+          "principle": "문서-코드-원시 산출물 3자 불일치를 오프라인 CI에서 차단"
+        }
+      ],
+      "oss_traces": [
+        {
+          "label": "coralstay/source-header 고정 커밋 e3b8c121",
+          "url": "https://github.com/coralstay/source-header/tree/e3b8c121f6a47f93b2f4fe8f9902bd37998b4c17",
+          "note": "CI 워크플로에 고정된 source-header 커밋"
+        }
+      ]
+    }
+  ]
+}

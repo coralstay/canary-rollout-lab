@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-17'
-updated_date: '2026-12-19'
+updated_date: '2026-12-24'
 ---
 <!--
 [왜] 서비스 저장소(media-orchestrator, settlebook)마다 카나리·롤아웃 로직을 중복 복붙하는 드리프트를 없애고, 보유 도서·공식 문서·표준 오픈소스에 근거한 14대 배포 시나리오와 실행 검증 엔진을 단일 정본 저장소로 운영한다.
@@ -19,7 +19,7 @@ updated_date: '2026-12-19'
 - **소개**: 근거 기반 프롬프팅(`freeride` 도서 35종 · 공식 문서 40건 · 오픈소스 참조 17종)으로 설계하고, 14대 실전 배포 · 장애 시나리오(`S01~S14`)를 결정적 Python 시뮬레이션으로 검증하는 Google Cloud Run v2용 순수 Python 3 카나리 · 단계적 롤아웃 제어 엔진 저장소입니다. 적용 대상은 [`coralstay/media-orchestrator`](https://github.com/coralstay/media-orchestrator)(단일 Cloud Run 게이트웨이 + Google Cloud Storage 작업 상태 공유)와 [`coralstay/settlebook`](https://github.com/coralstay/settlebook)(3계층 Cloud Run `external-simulator -> settlebook-api -> settlebook-web` + Cloud SQL PostgreSQL 18 + Flyway)입니다.
 - **실측 · 특징**: 외부 Python 패키지 의존성 `0개`(표준 라이브러리 전용), 추가 클라우드 고정 비용 `$0.00/월`(Cloud Run v2 네이티브 트래픽 분할 + Cloud Monitoring v3 무료 할당량 + GitHub Actions 3분할 워크플로), 단위 · 계약 테스트 `23/23` 통과(`S01~S14` 시뮬레이션 15건 + 푸시 · 에이전트 가드 3건 + 워크플로 · 참조 계약 5건). 판정기는 통계 가설 검정이 아닌 **산술 · 휴리스틱(arithmetic-heuristic) 규칙 엔진**(`min_canary_requests`, 기준선 대비 5xx 차이, `p95` 배수, 콜드 스타트 5대 불변식, 읽기 전용 합성 프로브)으로 동작합니다.
 - **쇼케이스 · 실행**: `make test` · `make lint` · `make refs-verify` · `python3 engine/canary_rollout.py --manifest <rollout.json> status|advance|rollback` · [14대 배포 시나리오 쇼케이스 (`docs/scenarios/README.md`)](docs/scenarios/README.md)
-- **설계 · 시나리오 문서**: [2계층 OpenFeature 객체지향 아키텍처 (`OPENFEATURE_OOP_ARCHITECTURE.md`)](docs/OPENFEATURE_OOP_ARCHITECTURE.md) · [14대 시나리오 인덱스 (`scenarios/README.md`)](docs/scenarios/README.md) · [4경계 푸시 · 지속적 통합 · 배포 거버넌스 (`AGENTIC_PUSH_CI_CD_GOVERNANCE.md`)](docs/AGENTIC_PUSH_CI_CD_GOVERNANCE.md) · [전체 문서 (`docs/`)](docs/)
+- **설계 · 시나리오 문서**: [2계층 OpenFeature 객체지향 아키텍처 (`OPENFEATURE_OOP_ARCHITECTURE.md`)](docs/OPENFEATURE_OOP_ARCHITECTURE.md) · [14대 시나리오 인덱스 (`scenarios/README.md`)](docs/scenarios/README.md) · [4경계 푸시 · 지속적 통합 · 배포 거버넌스 (`AGENTIC_PUSH_CI_CD_GOVERNANCE.md`)](docs/AGENTIC_PUSH_CI_CD_GOVERNANCE.md) · [전체 문서 (`docs/`)](docs/) · [기술 스택 8종 추적 허브](docs/tech-stack/README.md)
 - **실측 · 근거**: [표준 검증 리포트 (`VERIFICATION.md`)](docs/docsync/VERIFICATION.md) · [참조 근거 매니페스트 (`references/MANIFEST.md`)](references/MANIFEST.md) · [지속적 통합 워크플로 (`ci.yml`)](.github/workflows/ci.yml)
 
 ---
@@ -94,6 +94,7 @@ python3 engine/canary_rollout.py --manifest ../media-orchestrator/deploy/rollout
 | **참조 근거 매니페스트** | [참조 매니페스트 (`references/MANIFEST.md`)](references/MANIFEST.md) | `freeride` 도서 35종 · 공식 문서 40건 · 오픈소스 17종 목록 (`python3 references/sync_references.py --all --render` 재현) |
 | **지속적 통합 워크플로** | [지속적 통합 워크플로 (`.github/workflows/ci.yml`)](.github/workflows/ci.yml) | Gitleaks · actionlint · source-header · ruff · mypy · unittest · docsync v2.1 자동 검증 파이프라인 |
 | **전체 문서 디렉터리** | [문서 디렉터리 (`docs/`)](docs/) | 아키텍처 · 14대 시나리오 · 거버넌스 · docsync 원장 전체 |
+| **기술 스택 추적 허브** | [`docs/tech-stack/README.md`](docs/tech-stack/README.md) | 8종 기술 스택·공식 문서·표준/오픈소스 추적 지도 |
 
 ---
 
